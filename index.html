@@ -55,10 +55,13 @@
   .who input:focus{border-color:var(--lavender)}
   .who input.need{border-color:var(--ember);animation:shakeX .3s}
   @keyframes shakeX{30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
-  .colors{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;font-size:.85rem;color:var(--muted)}
-  .colors button{border:2px solid var(--line);background:var(--board);border-radius:999px;padding:6px 12px 6px 8px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:inherit;color:var(--ink)}
-  .colors button i{width:14px;height:14px;border-radius:50%;display:block}
-  .colors button.sel{border-color:var(--ink)}
+  .colors{display:flex;flex-direction:column;gap:7px;margin:0 0 14px;font-size:.78rem;color:var(--muted)}
+  .crow{display:flex;align-items:center;justify-content:center;gap:5px}
+  .crow span{width:74px;text-align:left;flex:none;letter-spacing:.04em}
+  .sw{width:24px;height:24px;border-radius:50%;border:0;padding:0;cursor:pointer;flex:none;position:relative;box-shadow:0 0 0 2px var(--paper) inset;transition:transform .15s}
+  .sw.sel{box-shadow:0 0 0 2px var(--paper) inset,0 0 0 2px var(--ink);transform:scale(1.1)}
+  .sw.custom{background:conic-gradient(#e25a5a,#e2c15a,#6fc26f,#5ab8e2,#8a6fe2,#e25aa8,#e25a5a);overflow:hidden;display:inline-block}
+  .sw.custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
   .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:4px;margin:0 0 14px}
   .seg button{border:0;background:transparent;font:inherit;color:var(--muted);padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:500}
   .seg button.sel{color:#fff}
@@ -483,7 +486,8 @@
    ✏️ PERSONALISE HERE
    ============================================================ */
 const CONFIG = {
-  colors: { purple: "#8E82AA", orange: "#BA4C2B" },   // Heirloom Lavender & Ember Clay
+  // Colour choices on the front page (+ a custom picker). First two are the defaults.
+  swatches: ["#8E82AA","#BA4C2B","#C25B7A","#E0705A","#6F8F5E","#2E8B8B","#3F7CAC","#7A4E8C"],
 
   gridSquares: { 25: 20, 50: 30, 100: 40 },   // squares to fill in "Play together": Easy, Medium, Hard
   turnSeconds: 10,
@@ -527,22 +531,29 @@ function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); loca
 
 /* ---------- players ---------- */
 try { localStorage.removeItem("ftn:me"); localStorage.removeItem("ftn:them"); localStorage.removeItem("ftn:player"); } catch(e){}
-const otherColor = c => c === "purple" ? "orange" : "purple";
+const LEGACY = { purple: "#8E82AA", orange: "#BA4C2B" };
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c || "");
+const cleanColor = c => LEGACY[c] || (isHex(c) ? c.toUpperCase() : null);
 const state = {
   room: params.get("room") || today(),
   lvl: LEVELS[params.get("lvl")] ? Number(params.get("lvl")) : 25,
   player: "", them: "",   // names start empty each visit (not saved)
-  myColor: store("ftn:color") === "orange" ? "orange" : "purple",
+  myColor: cleanColor(store("ftn:color")) || "#8E82AA",
+  theirColor: cleanColor(store("ftn:theirColor")) || "#BA4C2B",
   challenge: null, result: null,
 };
 const other = n => n === state.player ? (state.them || "your partner") : state.player;
-const colorOf = n => CONFIG.colors[n === state.player ? state.myColor : otherColor(state.myColor)];
+const colorOf = n => n === state.player ? state.myColor : state.theirColor;
 (function fromLink(){
   // A link from your partner fills in their name and gives you the other colour
   const from = (params.get("from") || "").slice(0,16), c = params.get("c"), beat = Number(params.get("beat"));
   if (!from || from === state.player) return;
   state.them = from;
-  if (c === "purple" || c === "orange") { state.myColor = otherColor(c); store("ftn:color", state.myColor); }
+  const cc = cleanColor(c);
+  if (cc) {
+    state.theirColor = cc; store("ftn:theirColor", cc);
+    if (state.myColor === cc) { state.myColor = CONFIG.swatches.find(x => x !== cc); }   // avoid matching colours
+  }
   if (beat > 0) state.challenge = { from, time: beat, room: state.room, lvl: state.lvl, seed: (params.get("seed") || "").slice(0,12) };
 })();
 function activeChallenge(){
@@ -550,7 +561,7 @@ function activeChallenge(){
   return c && c.room === state.room && c.lvl === state.lvl && c.from !== state.player ? c : null;
 }
 function link(){ return location.origin + location.pathname + "?room=" + encodeURIComponent(state.room) + "&lvl=" + state.lvl
-  + (state.player ? "&from=" + encodeURIComponent(state.player) + "&c=" + state.myColor : ""); }
+  + (state.player ? "&from=" + encodeURIComponent(state.player) + "&c=" + encodeURIComponent(state.myColor) : ""); }
 function syncUrl(){ try { history.replaceState(null,"","?room="+encodeURIComponent(state.room)+"&lvl="+state.lvl); } catch(e){} }
 
 // Every "send" first shows a preview of the exact message
@@ -659,8 +670,14 @@ class Board {
 function renderStart(){
   if (document.activeElement !== $("meName")) $("meName").value = state.player;
   if (document.activeElement !== $("themName")) $("themName").value = state.them;
-  $("colorPick").innerHTML = "Your colour " + ["purple","orange"].map(k =>
-    `<button class="${k===state.myColor?"sel":""}" data-k="${k}"><i style="background:${CONFIG.colors[k]}"></i>${k[0].toUpperCase()+k.slice(1)}</button>`).join("");
+  const row = (who, cur) => {
+    const custom = !CONFIG.swatches.includes(cur);
+    return `<div class="crow"><span>${who === "me" ? "Your colour" : "Partner's"}</span>` +
+      CONFIG.swatches.map(c => `<button class="sw ${c===cur?"sel":""}" data-who="${who}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("") +
+      `<label class="sw custom ${custom?"sel":""}" style="${custom?"background:"+cur:""}" title="Any colour"><input type="color" data-who="${who}" value="${cur}"></label></div>`;
+  };
+  $("colorPick").innerHTML = row("me", state.myColor) + row("them", state.theirColor);
+  applyColors();
   const c = activeChallenge();
   $("challengeBox").style.display = c ? "" : "none";
   if (c) $("challengeBox").innerHTML = `${esc(c.from)} challenged you to a speed run! Time to beat: <b>${fmt(c.time)}</b>`;
@@ -671,10 +688,36 @@ function renderStart(){
 }
 $("meName").addEventListener("input", e => { state.player = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
 $("themName").addEventListener("input", e => { state.them = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
+function setColor(who, c){
+  c = readable(cleanColor(c) || "#8E82AA");
+  if (who === "me") { state.myColor = c; store("ftn:color", c); }
+  else { state.theirColor = c; store("ftn:theirColor", c); }
+  renderStart();
+}
 $("colorPick").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  state.myColor = b.dataset.k; store("ftn:color", state.myColor); renderStart();
+  const b = e.target.closest("button.sw"); if (!b) return;
+  setColor(b.dataset.who, b.dataset.c);
 });
+$("colorPick").addEventListener("change", e => {
+  if (e.target.matches('input[type="color"]')) setColor(e.target.dataset.who, e.target.value);
+});
+
+/* ----- colours -> whole theme ----- */
+function hexToRgb(h){ const n = parseInt(h.slice(1),16); return [n>>16, n>>8&255, n&255]; }
+function rgbToHex(r,g,b){ return "#" + [r,g,b].map(v => Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase(); }
+function mixHex(a, b, t){ const A = hexToRgb(a), B = hexToRgb(b); return rgbToHex(A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t, A[2]+(B[2]-A[2])*t); }
+function lum(h){ const [r,g,b] = hexToRgb(h).map(v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }); return .2126*r + .7152*g + .0722*b; }
+function readable(h){ let c = h, k = 0; while (lum(c) > .32 && k++ < 12) c = mixHex(c, "#000000", .12); return c; }   // keep text/buttons readable
+function applyColors(){
+  const me = state.myColor, them = state.theirColor, r = document.documentElement.style;
+  r.setProperty("--lavender", me);
+  r.setProperty("--ember", them);
+  r.setProperty("--petal", mixHex(them, "#FFFFFF", .45));
+  r.setProperty("--apricot", mixHex(them, "#FFFFFF", .2));
+  r.setProperty("--selBg", mixHex(me, "#FFFFFF", .85));
+  r.setProperty("--bgGrad", `linear-gradient(160deg, ${me} 0%, ${mixHex(mixHex(me, them, .5), "#FFFFFF", .3)} 45%, ${mixHex(them, "#FFFFFF", .4)} 72%, ${mixHex(them, "#FFFFFF", .15)} 100%)`);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", me);
+}
 function namesReady(solo){
   for (const id of (solo ? ["meName"] : ["meName","themName"])) {
     const el = $(id);
@@ -1179,9 +1222,10 @@ function onNet(m){
       if (Net.paired) break;
       Net.paired = true; clearTimeout(T.connT);
       if (m.name) state.them = String(m.name).slice(0,16);
+      { const cc = cleanColor(m.color); if (cc) { state.theirColor = cc; applyColors(); } }
       if (!Net.host) {
         if (LEVELS[m.lvl]) state.lvl = Number(m.lvl);
-        if (m.color === "purple" || m.color === "orange") state.myColor = otherColor(m.color);
+
       }
       resetTogether();
       toast("Connected with " + state.them);
@@ -1457,7 +1501,7 @@ drawCardCorners($("startCardDoodles"), CARD_CORNERS.start);
 drawCardCorners($("resultCardDoodles"), CARD_CORNERS.result);
 
 function confetti(){
-  const host = $("result"), colors = ["#8E82AA","#BA4C2B","#F79663","#EFA698","#A3A983","#FAF5EA"];
+  const host = $("result"), colors = [state.myColor, state.theirColor, mixHex(state.myColor,"#FFFFFF",.4), mixHex(state.theirColor,"#FFFFFF",.4), "#A3A983", "#FAF5EA"];
   for (let i=0; i<46; i++){
     const c = document.createElement("div"); c.className = "confetti";
     c.style.left = Math.random()*100 + "%";
