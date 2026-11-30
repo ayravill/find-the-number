@@ -323,7 +323,7 @@
           <li>Whoever got in first picks who calls first.</li>
           <li><b>Caller:</b> tap any number. It pops up on your partner's screen. Then quickly draw a mark (line, X, anything) in your grid squares, one per square, until they find it.</li>
           <li><b>Finder:</b> find that number and tap it, fast! There's no time limit, but your partner keeps drawing until you find it. You can watch their grid filling up below.</li>
-          <li>Roles swap every turn. First to fill their whole grid wins the <b>blind box</b>: 12 face-down coupons, and the winner picks 2. The rest stay a mystery.</li>
+          <li>Roles swap every turn. First to fill their whole grid (Easy 20, Medium 30, Hard 40 squares) wins the <b>blind box</b>: 12 face-down coupons, and the winner picks 2. The rest stay a mystery.</li>
           <li>Can't connect? Tap <b>Play on a call</b> to play the simpler version where you say the numbers out loud.</li>
         </ol>
         <h4><em>Solo</em> speed run</h4>
@@ -485,7 +485,7 @@
 const CONFIG = {
   colors: { purple: "#8E82AA", orange: "#BA4C2B" },   // Heirloom Lavender & Ember Clay
 
-  gridSquares: 40,            // squares to fill in "Play together"
+  gridSquares: { 25: 20, 50: 30, 100: 40 },   // squares to fill in "Play together": Easy, Medium, Hard
   turnSeconds: 10,            // seconds per number
 
   // Blind box: the winner picks this many mystery coupons.
@@ -870,6 +870,7 @@ function onMyFill(i){
 }
 
 /* ----- entering / resetting ----- */
+const gridSize = () => (CONFIG.gridSquares && CONFIG.gridSquares[state.lvl]) || 20;
 function startTogether(){ enterTogether(false); }          // offline (on a call)
 function enterTogether(online){
   state.mode = "together"; T.online = online;
@@ -883,14 +884,14 @@ function resetTogether(){
   stopTimer(); clearTimeout(T.nextT); clearTimeout(T.fallbackT);
   T.turn = 1; T.called = null;
   T.board.build(state.room, state.lvl);
-  myGrid.build(CONFIG.gridSquares); theirGrid.build(CONFIG.gridSquares);
-  $("tTotal").textContent = CONFIG.gridSquares;
+  myGrid.build(gridSize()); theirGrid.build(gridSize());
+  $("tTotal").textContent = gridSize();
   updateT();
 }
 function updateT(){
   $("tFilled").textContent = myGrid.filled; $("tTurn").textContent = T.turn;
-  $("tTheirs").textContent = T.online && state.them ? ` · ${state.them} ${theirGrid.filled}/${CONFIG.gridSquares}` : "";
-  $("oLabel").textContent = `${state.them}'s grid · ${theirGrid.filled}/${CONFIG.gridSquares}`;
+  $("tTheirs").textContent = T.online && state.them ? ` · ${state.them} ${theirGrid.filled}/${gridSize()}` : "";
+  $("oLabel").textContent = `${state.them}'s grid · ${theirGrid.filled}/${gridSize()}`;
 }
 
 function setRole(role, advance=true){
@@ -929,6 +930,10 @@ function setPhase(p){
     case "choose-wait":
       banner(`<p><span class="live"></span>Connected! ${them} is choosing who starts…</p>`); break;
     case "pick":
+      if (!T.board.items.some(it => !it.el.classList.contains("called") && !it.el.classList.contains("found"))) {
+        T.board.items.forEach(it => it.el.classList.remove("called","found"));
+        T.board.shuffle(); flash($("tMsg"), "All numbers used! Fresh board");
+      }
       banner(T.online
         ? `<p>Tap a number for ${them} to find</p><button class="btn alt" data-act="random">Random</button>`
         : `<p>Tap a number &amp; say it</p><button class="btn alt" data-act="random">Random number</button>`);
@@ -1129,6 +1134,7 @@ function onNet(m){
     case "call":
       if (T.role === "finder" && (T.phase === "ready" || T.phase === "between")) {
         clearTimeout(T.nextT); T.called = Number(m.v);
+        { const it = T.board.get(T.called); if (it && it.el.classList.contains("found")) { T.board.items.forEach(x => x.el.classList.remove("called","found")); T.board.shuffle(); } }
         if (T.phase === "between") { T.turn++; setRole("finder", false); }
         setPhase("search"); buzz(20);
       }
