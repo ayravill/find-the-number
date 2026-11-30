@@ -545,7 +545,7 @@ const colorOf = n => CONFIG.colors[n === state.player ? state.myColor : otherCol
   if (!from || from === state.player) return;
   state.them = from;
   if (c === "purple" || c === "orange") { state.myColor = otherColor(c); store("ftn:color", state.myColor); }
-  if (beat > 0) state.challenge = { from, time: beat, room: state.room, lvl: state.lvl };
+  if (beat > 0) state.challenge = { from, time: beat, room: state.room, lvl: state.lvl, seed: (params.get("seed") || "").slice(0,12) };
 })();
 function activeChallenge(){
   const c = state.challenge;
@@ -669,8 +669,8 @@ function renderStart(){
   $("roomCode").textContent = state.room;
   $("levels").innerHTML = Object.entries(LEVELS).map(([n,L]) =>
     `<button class="lvl ${Number(n)===state.lvl?"sel":""}" data-n="${n}"><b>${L.name}</b><small>1 – ${n}</small></button>`).join("");
-  const b = Number(store("ftn:"+state.room+":"+state.lvl));
-  $("bestLine").textContent = b ? "Your best speed run on this board: " + fmt(b) : "";
+  const b = Number(store("ftn:best:"+state.lvl));
+  $("bestLine").textContent = b ? `Your best ${LEVELS[state.lvl].name} speed run: ` + fmt(b) : "";
 }
 $("meName").addEventListener("input", e => { state.player = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
 $("themName").addEventListener("input", e => { state.them = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
@@ -734,8 +734,11 @@ function startSpeed(){
   state.mode = "speed";
   S.idx=0; S.misses=0; S.shuffles=0; S.running=false; clearInterval(S.iv); cancelAnimationFrame(S.raf);
   // same shuffled order for both players on the same board
-  S.order = shuffleArr([...Array(state.lvl)].map((_,i)=>i+1), mulberry32(hashStr(state.room+"|order|"+state.lvl)));
-  show("game"); S.board.build(state.room, state.lvl);
+  // fresh random board + order every run; a challenge link replays the challenger's exact board
+  const ch = activeChallenge();
+  S.seed = ch && ch.seed ? ch.seed : Math.random().toString(36).slice(2,8);
+  S.order = shuffleArr([...Array(state.lvl)].map((_,i)=>i+1), mulberry32(hashStr(S.seed+"|order|"+state.lvl)));
+  show("game"); S.board.build("solo-"+S.seed, state.lvl);
   $("sTimer").textContent = fmt(0); setRing("sRing", CONFIG.turnSeconds); sUpdate();
   const count = $("sCount"); S.board.el.classList.add("blur"); count.classList.add("show");
   let n = 3; count.textContent = n;
@@ -806,7 +809,7 @@ Your turn, try not to stress: ${link()}`,
 function sFinish(){
   S.running=false; cancelAnimationFrame(S.raf);
   const total = sElapsed(); S.last = total;
-  const key = "ftn:"+state.room+":"+state.lvl, prev = Number(store(key)) || null;
+  const key = "ftn:best:"+state.lvl, prev = Number(store(key)) || null;
   const isBest = prev === null || total < prev; if (isBest) store(key, String(total));
   $("sTimer").textContent = fmt(total);
   const c = activeChallenge(), chips = `<span class="chip">${plural(S.misses,"miss")}</span><span class="chip">${plural(S.shuffles,"shuffle")}</span>`;
@@ -827,7 +830,7 @@ function sFinish(){
       showResult(Object.assign(base, {
         title: "<em>Congratulations!</em>", quip: pickQuip(QUIPS_WIN), vs: "", winner: null, showIWon: false,
         shareLabel: "Challenge " + other(state.player),
-        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nCan you beat my time? ${link()}&beat=${total.toFixed(1)}`,
+        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nCan you beat my time? ${link()}&beat=${total.toFixed(1)}&seed=${S.seed}`,
       }));
     }
   }, 450);
