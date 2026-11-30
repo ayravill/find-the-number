@@ -534,7 +534,7 @@ const state = {
   myColor: store("ftn:color") === "orange" ? "orange" : "purple",
   challenge: null, result: null,
 };
-const other = n => n === state.player ? state.them : state.player;
+const other = n => n === state.player ? (state.them || "your partner") : state.player;
 const colorOf = n => CONFIG.colors[n === state.player ? state.myColor : otherColor(state.myColor)];
 (function fromLink(){
   // A link from your partner fills in their name and gives you the other colour
@@ -675,12 +675,12 @@ $("colorPick").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   state.myColor = b.dataset.k; store("ftn:color", state.myColor); renderStart();
 });
-function namesReady(){
-  for (const id of ["meName","themName"]) {
+function namesReady(solo){
+  for (const id of (solo ? ["meName"] : ["meName","themName"])) {
     const el = $(id);
-    if (!el.value.trim()) { el.classList.remove("need"); void el.offsetWidth; el.classList.add("need"); el.focus(); toast("Enter both names first"); return false; }
+    if (!el.value.trim()) { el.classList.remove("need"); void el.offsetWidth; el.classList.add("need"); el.focus(); toast(solo ? "Enter your name first" : "Enter both names first"); return false; }
   }
-  if (state.player === state.them) { $("themName").focus(); toast("Use two different names"); return false; }
+  if (!solo && state.player === state.them) { $("themName").focus(); toast("Use two different names"); return false; }
   return true;
 }
 $("levels").addEventListener("click", e => {
@@ -696,7 +696,7 @@ $("shareLinkBtn").addEventListener("click", () => {
   shareText(`Game: Find the Number! (${LEVELS[state.lvl].name}, 1–${state.lvl})\nPlay this board with me: ${link()}`);
 });
 $("togetherBtn").addEventListener("click", () => namesReady() && enterTogether(true));
-$("speedBtn").addEventListener("click", () => namesReady() && startSpeed());
+$("speedBtn").addEventListener("click", () => namesReady(true) && startSpeed());
 function goHome(){
   if (typeof T !== "undefined" && T.online) { netSend({ t: "bye" }); netClose(); T.online = false; }
   if (typeof T !== "undefined") { stopTimer(); clearTimeout(T.nextT); T.phase = "idle"; }
@@ -772,7 +772,7 @@ function sFinish(){
       }));
     } else {
       showResult(Object.assign(base, {
-        title: "<em>Well</em> done!", vs: "", winner: null, showIWon: true,
+        title: "<em>Well</em> done!", vs: "", winner: null, showIWon: false,
         shareLabel: "Challenge " + other(state.player),
         share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nBeat my time and win the blind box: ${link()}&beat=${total.toFixed(1)}`,
       }));
