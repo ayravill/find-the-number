@@ -142,10 +142,18 @@
   #tGridWrap{flex:0 0 38%;display:none;align-items:center;justify-content:center;padding:4px 10px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
   #together.calling #tGridWrap{display:flex}
   #tGrid{display:grid;justify-content:center;touch-action:none}
+  #oGridWrap{flex:0 0 26%;display:none;flex-direction:column;padding:4px 10px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  #together.online:not(.calling) #oGridWrap{display:flex}
+  #oGridBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  #oGrid{display:grid;justify-content:center;pointer-events:none}
+  .gridLabel{text-align:center;font-family:var(--serif);font-size:1.1rem;color:var(--paper);margin:0 0 4px;text-shadow:0 1px 6px rgba(0,0,0,.18)}
+  .banner small{display:block;width:100%;font-size:.8rem;color:var(--muted)}
+  .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7CB342;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 3px rgba(124,179,66,.2)}
   .cell{position:relative;background:var(--board);border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .cell.filled{background:var(--filled)}
   .cell canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}
   #together.locked .cell canvas{cursor:not-allowed}
+  #together .ring{display:none}
 
   /* Result */
   .bigtime{font-family:var(--serif);font-size:4rem;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums;margin:.05em 0 .1em;line-height:1.05}
@@ -194,6 +202,35 @@
   .confetti{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:2;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
   @media (prefers-reduced-motion: reduce){ .dd,.confetti{animation:none} .confetti{display:none} }
+
+  /* Blind box */
+  #boxOverlay{z-index:8;background:rgba(52,42,74,.96);justify-content:flex-start;overflow:auto;padding-top:max(24px,env(safe-area-inset-top))}
+  .boxwrap{width:100%;max-width:440px;margin:auto;text-align:center;--who:var(--ember);--whoDark:#7a2f1a}
+  .boxwrap h3{font-family:var(--serif);font-weight:400;font-size:2.2rem;color:var(--paper);margin:0;line-height:1}
+  .boxwrap h3 em{color:#FFD2B8}
+  .boxsub{color:var(--paper);opacity:.9;margin:8px 0 16px;font-size:.95rem;min-height:1.3em}
+  .boxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bcard{position:relative;aspect-ratio:3/3.3;perspective:900px;cursor:pointer}
+  .bcard .in{position:absolute;inset:0;transition:transform .65s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
+  .bcard.open .in{transform:rotateY(180deg)}
+  .bcard .face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;
+    -webkit-mask:radial-gradient(circle 8px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+            mask:radial-gradient(circle 8px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+  .bcard .back{background:var(--who);color:var(--paper);box-shadow:inset 0 0 0 5px var(--who),inset 0 0 0 6.5px rgba(255,250,240,.65)}
+  .bcard .back b{font-family:var(--serif);font-style:italic;font-weight:400;font-size:2.6rem;line-height:1}
+  .bcard .back small{font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-top:4px}
+  .bcard .back svg{position:absolute;width:54%;height:54%;opacity:.16;color:var(--paper)}
+  .bcard .front{transform:rotateY(180deg);background:var(--paper);color:var(--whoDark);box-shadow:inset 0 0 0 5px var(--paper),inset 0 0 0 6.5px var(--who)}
+  .bcard .front strong{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-size:.98rem;line-height:1.05;letter-spacing:-.01em}
+  .bcard .front span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin-top:6px;line-height:1.3;opacity:.85}
+  .bcard .front i{font-style:normal;font-size:.5rem;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:5px}
+  .bcard.locked{cursor:default}
+  .bcard.locked .back{filter:saturate(.35) brightness(.7)}
+  .bcard.ready:active .in{transform:scale(.95)}
+  .bcard.pulse .in{animation:cardPulse 1.6s ease-in-out infinite}
+  @keyframes cardPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  #boxOverlay .hint{margin:14px 0 10px}
 
   /* Share preview */
   .sharebox{background:var(--paper);border-radius:24px;padding:20px 18px 16px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
@@ -278,21 +315,22 @@
           <li><b>One of you sets it up.</b> Type your name, your partner's name and pick your colour.</li>
           <li>Pick a level (Easy, Medium or Hard), then tap <b>Send link</b> and send it to your partner.</li>
           <li><b>Your partner opens that link.</b> Your name and the other colour are already filled in. They only type their own name.</li>
-          <li>Hop on a video call and both make sure you see the same <b>Board</b> code and level.</li>
+          <li>Both open the link. A video call is optional but more fun.</li>
         </ol>
-        <h4><em>Together</em> (on a call)</h4>
+        <h4><em>Together</em> (live)</h4>
         <ol>
-          <li>Both tap <b>Play together</b>. Decide who goes first: one taps <b>I'll call</b>, the other taps <b>I'll find</b>.</li>
-          <li><b>Caller:</b> tap a number and say it out loud. Then draw a mark (line, X, anything) in your grid squares, one square at a time, until your partner finds it.</li>
-          <li><b>Finder:</b> tap Start when you hear the number. You have <b>10 seconds</b>. Too slow and the board shuffles.</li>
-          <li>Swap every turn. The game switches roles for you after each turn.</li>
-          <li>First to fill their whole grid wins and opens a coupon. The other player taps <b>☰</b> and then "<i>name</i> filled their grid first" to see the winner's coupon too.</li>
+          <li>Both open the same link and tap <b>Play together</b>. Your phones connect by themselves.</li>
+          <li>Whoever got in first picks who calls first.</li>
+          <li><b>Caller:</b> tap any number. It pops up on your partner's screen. Then quickly draw a mark (line, X, anything) in your grid squares, one per square, until they find it.</li>
+          <li><b>Finder:</b> find that number and tap it, fast! There's no time limit, but your partner keeps drawing until you find it. You can watch their grid filling up below.</li>
+          <li>Roles swap every turn. First to fill their whole grid wins the <b>blind box</b>: 12 face-down coupons, and the winner picks 2. The rest stay a mystery.</li>
+          <li>Can't connect? Tap <b>Play on a call</b> to play the simpler version where you say the numbers out loud.</li>
         </ol>
         <h4><em>Solo</em> speed run</h4>
         <ol>
           <li>Find every number in the shuffled order shown, as fast as you can.</li>
           <li>10 seconds per number or the board shuffles. Wrong tap = +1s.</li>
-          <li>Send your time. If your partner beats it on the same board, they win a coupon.</li>
+          <li>Send your time. If your partner beats it on the same board, they win the blind box.</li>
         </ol>
       </details>
     </div>
@@ -330,7 +368,7 @@
       </div>
       <div class="stats">
         <div class="big">Grid <span id="tFilled">0</span>/<span id="tTotal">0</span></div>
-        <small>Turn <span id="tTurn">1</span></small>
+        <small>Turn <span id="tTurn">1</span><span id="tTheirs"></span></small>
       </div>
       <button class="hudbtn" id="tMenuBtn" title="Menu">☰</button>
     </header>
@@ -340,6 +378,7 @@
       <div class="overMsg" id="tMsg"></div>
     </div>
     <div id="tGridWrap"><div id="tGrid"></div></div>
+    <div id="oGridWrap"><div class="gridLabel" id="oLabel"></div><div id="oGridBox"><div id="oGrid"></div></div></div>
   </section>
 
   <!-- RESULT -->
@@ -355,7 +394,7 @@
       <p class="small" id="resNote"></p>
       <button class="btn primary" id="couponBtn" style="margin-top:12px"></button>
       <button class="btn second" id="shareResBtn"></button>
-      <button class="btn link" id="iWonBtn">We raced live and I won, so I get a coupon</button>
+      <button class="btn link" id="iWonBtn">We raced live and I won, so I get the blind box</button>
       <div class="row" style="margin-top:8px">
         <button class="btn ghost" id="againBtn">Play again</button>
         <button class="btn ghost" id="harderBtn">Harder level</button>
@@ -371,6 +410,20 @@
       <button class="btn ghost" data-act="lost" id="lostBtn"></button>
       <button class="btn ghost" data-act="quit">Quit to home</button>
       <button class="btn link" data-act="close">Cancel</button>
+    </div>
+  </div>
+
+  <!-- BLIND BOX -->
+  <div class="overlay" id="boxOverlay">
+    <div class="boxwrap">
+      <h3><em>Blind box</em> coupons</h3>
+      <p class="boxsub" id="boxSub"></p>
+      <div class="boxgrid" id="boxGrid"></div>
+      <p class="hint" id="boxHint"></p>
+      <div class="row">
+        <button class="btn ghost" id="boxSend"></button>
+        <button class="btn ghost" id="boxClose">Close</button>
+      </div>
     </div>
   </div>
 
@@ -435,15 +488,15 @@ const CONFIG = {
   gridSquares: 40,            // squares to fill in "Play together"
   turnSeconds: 10,            // seconds per number
 
-  // Prizes for the winner. Add, remove or change as many as you like.
-  // Each coupon: a big title + a small line underneath.
-  coupons: [
-    { title: "Date Night",     note: "At your convenient time" },
-    { title: "Free Milktea",   note: "Any flavor, my treat" },
-    { title: "A Kiss",         note: "When you get back home" },
-  ],
+  // Blind box: the winner picks this many mystery coupons.
+  picks: 2,
 };
 /* ============================================================ */
+
+/* The coupons are scrambled on purpose so nobody can peek at them in the code.
+   To change them, ask Claude to re-make this line. */
+const COUPON_BOX = "W3sidGl0bGUiOiAiRGF0ZSBOaWdodCIsICJub3RlIjogIkF0IHlvdXIgY29udmVuaWVudCB0aW1lIn0sIHsidGl0bGUiOiAiRnJlZSBNaWxrdGVhIiwgIm5vdGUiOiAiQW55IGZsYXZvciwgbXkgdHJlYXQifSwgeyJ0aXRsZSI6ICJBIEtpc3MiLCAibm90ZSI6ICJXaGVuIHlvdSBnZXQgYmFjayBob21lIn0sIHsidGl0bGUiOiAiVGhlIE5vLVBsYW4gTmlnaHQiLCAibm90ZSI6ICJObyBzY2hlZHVsZSwgbm8gcHJlc3N1cmUsIHdlIGZpZ3VyZSBpdCBvdXQgdG9nZXRoZXIifSwgeyJ0aXRsZSI6ICJIb21lbWFkZSBEaW5uZXIiLCAibm90ZSI6ICJZb3UgY2hvb3NlIHRoZSBtZW51In0sIHsidGl0bGUiOiAiQW55dGhpbmcgWW91IFdhbnQiLCAibm90ZSI6ICJXaXRoaW4gcmVhc29uIn0sIHsidGl0bGUiOiAiTW92aWUgTmlnaHQiLCAibm90ZSI6ICJZb3UgcGljaywgSSBicmluZyB0aGUgc25hY2tzIn0sIHsidGl0bGUiOiAiRmluZSwgWW91IFdpbiBUaGlzIEFyZ3VtZW50IiwgIm5vdGUiOiAiVmFsaWQgb25jZSwgbm8gcXVlc3Rpb25zIGFza2VkIn0sIHsidGl0bGUiOiAiRnJlZSBIdWdzIiwgIm5vdGUiOiAiVW5saW1pdGVkIHVzZSJ9LCB7InRpdGxlIjogIkJyZWFrZmFzdCBpbiBCZWQiLCAibm90ZSI6ICJXaGVuIHdlJ3JlIHRvZ2V0aGVyIn0sIHsidGl0bGUiOiAiTXVzZXVtIERhdGUiLCAibm90ZSI6ICJZb3UgcGljayB0aGUgcGxhY2UifSwgeyJ0aXRsZSI6ICJCYWNrIE1hc3NhZ2UiLCAibm90ZSI6ICJTbG93LCByZWxheGluZyBhbmQgdW5ydXNoZWQifV0=";
+CONFIG.coupons = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(COUPON_BOX), c => c.charCodeAt(0))));
 
 const LEVELS = {
   25:  { cols: 5,  rows: 5, name: "Easy"   },
@@ -642,9 +695,13 @@ $("shareLinkBtn").addEventListener("click", () => {
   if (!namesReady()) return;
   shareText(`Game: Find the Number! (${LEVELS[state.lvl].name}, 1–${state.lvl})\nPlay this board with me: ${link()}`);
 });
-$("togetherBtn").addEventListener("click", () => namesReady() && startTogether());
+$("togetherBtn").addEventListener("click", () => namesReady() && enterTogether(true));
 $("speedBtn").addEventListener("click", () => namesReady() && startSpeed());
-function goHome(){ renderStart(); show("start"); }
+function goHome(){
+  if (typeof T !== "undefined" && T.online) { netSend({ t: "bye" }); netClose(); T.online = false; }
+  if (typeof T !== "undefined") { stopTimer(); clearTimeout(T.nextT); T.phase = "idle"; }
+  renderStart(); show("start");
+}
 
 /* ================= SOLO SPEED RUN ================= */
 const S = { board: new Board($("sBoard")), order: [], idx: 0, misses: 0, shuffles: 0, start: 0, numStart: 0, running: false, raf: 0, iv: 0, last: 0 };
@@ -717,65 +774,175 @@ function sFinish(){
       showResult(Object.assign(base, {
         title: "<em>Well</em> done!", vs: "", winner: null, showIWon: true,
         shareLabel: "Challenge " + other(state.player),
-        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nBeat my time and win a coupon: ${link()}&beat=${total.toFixed(1)}`,
+        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nBeat my time and win the blind box: ${link()}&beat=${total.toFixed(1)}`,
       }));
     }
   }, 450);
 }
 
 /* ================= PLAY TOGETHER ================= */
-const T = { board: new Board($("tBoard")), role: "caller", phase: "choose", cells: [], filled: 0,
-            turn: 1, called: null, endAt: 0, raf: 0, nextT: 0, warned: 0 };
+// Online (live) mode syncs two phones via PeerJS. Offline mode = play on a call.
+const T = { board: new Board($("tBoard")), role: "caller", phase: "idle", turn: 1, called: null,
+            endAt: 0, raf: 0, nextT: 0, warned: 0, online: false, fallbackT: 0, connT: 0 };
 
-function startTogether(){
-  state.mode = "together";
-  stopTimer(); clearTimeout(T.nextT);
-  T.filled = 0; T.turn = 1; T.called = null;
+/* ----- grids: yours (draw) + partner's (watch, live mode only) ----- */
+class Grid {
+  constructor(box, el, colorFn, editable){
+    this.box = box; this.el = el; this.colorFn = colorFn; this.editable = editable; this.cells = []; this.filled = 0;
+    if (window.ResizeObserver) new ResizeObserver(() => this.layout()).observe(box);
+  }
+  build(n){
+    this.el.innerHTML = ""; this.cells = []; this.filled = 0;
+    for (let i=0; i<n; i++){
+      const d = document.createElement("div"); d.className = "cell";
+      const cv = document.createElement("canvas"); d.appendChild(cv); this.el.appendChild(d);
+      const cell = { i, el: d, cv, strokes: [], len: 0, filled: false, drawing: false, sent: 0 };
+      this.cells.push(cell);
+      if (this.editable) this.bind(cell);
+    }
+    this.layout();
+  }
+  bind(cell){
+    const cv = cell.cv, pt = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height }; };
+    cv.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      if (T.phase !== "fill") { if (T.role === "caller" && T.phase === "pick" && Date.now()-T.warned > 1500) { T.warned = Date.now(); toast("Tap a number first"); } return; }
+      if (cell.filled) return;
+      try { cv.setPointerCapture(e.pointerId); } catch(_){}
+      cell.cur = [pt(e)]; cell.strokes.push(cell.cur); cell.sent = 0; cell.drawing = true;
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!cell.drawing) return;
+      if (T.phase !== "fill") { this.endStroke(cell); return; }
+      const p = pt(e), last = cell.cur[cell.cur.length-1];
+      cell.len += Math.hypot(p.x-last.x, p.y-last.y);
+      cell.cur.push(p); this.seg(cell, last, p);
+      if (!cell.filled && cell.len >= .6) { this.sendStroke(cell); this.markFilled(cell.i); onMyFill(cell.i); }
+    });
+    const end = () => this.endStroke(cell);
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  }
+  endStroke(cell){ if (!cell.drawing) return; cell.drawing = false; this.sendStroke(cell); }
+  sendStroke(cell){
+    if (!T.online || !cell.cur) return;
+    const from = Math.max(0, cell.sent - 1), pts = cell.cur.slice(from);
+    if (pts.length < 2) return;
+    cell.sent = cell.cur.length;
+    const step = Math.ceil(pts.length / 30), out = [];
+    for (let k=0; k<pts.length; k+=step) out.push([+pts[k].x.toFixed(3), +pts[k].y.toFixed(3)]);
+    const lastP = pts[pts.length-1]; out.push([+lastP.x.toFixed(3), +lastP.y.toFixed(3)]);
+    netSend({ t: "stroke", i: cell.i, p: out });
+  }
+  addStroke(i, arr){ const c = this.cells[i]; if (!c) return; c.strokes.push(arr.map(([x,y]) => ({x,y}))); this.redraw(c); }
+  markFilled(i){ const c = this.cells[i]; if (!c || c.filled) return; c.filled = true; c.el.classList.add("filled"); this.filled++; }
+  layout(){
+    const W = this.box.clientWidth - 20, H = this.box.clientHeight - 14, N = this.cells.length;
+    if (W <= 0 || H <= 0 || !N) return;
+    let best = { c:1, s:0 };
+    for (let c=1; c<=N; c++){ const sz = Math.min(W/c, H/Math.ceil(N/c)); if (sz > best.s) best = { c, s: sz }; }
+    const gap = best.s > 30 ? 5 : 3, size = Math.max(8, Math.floor(best.s) - gap), dpr = window.devicePixelRatio || 1;
+    this.el.style.gridTemplateColumns = `repeat(${best.c}, ${size}px)`; this.el.style.gap = gap+"px";
+    for (const c of this.cells){
+      c.el.style.width = c.el.style.height = size+"px";
+      c.cv.style.width = c.cv.style.height = size+"px";
+      c.cv.width = c.cv.height = Math.round(size*dpr);
+      this.redraw(c);
+    }
+  }
+  ctx(c){
+    const ctx = c.cv.getContext("2d"), s = c.cv.width;
+    ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = Math.max(2, s*.09); ctx.strokeStyle = this.colorFn();
+    return { ctx, s };
+  }
+  seg(c, a, b){ const { ctx, s } = this.ctx(c); ctx.beginPath(); ctx.moveTo(a.x*s, a.y*s); ctx.lineTo(b.x*s, b.y*s); ctx.stroke(); }
+  redraw(c){
+    const { ctx, s } = this.ctx(c); ctx.clearRect(0,0,s,s);
+    for (const st of c.strokes){ if (st.length < 2) continue; ctx.beginPath(); ctx.moveTo(st[0].x*s, st[0].y*s); for (const p of st) ctx.lineTo(p.x*s, p.y*s); ctx.stroke(); }
+  }
+}
+const myGrid = new Grid($("tGridWrap"), $("tGrid"), () => colorOf(state.player), true);
+const theirGrid = new Grid($("oGridBox"), $("oGrid"), () => colorOf(state.them), false);
+
+function onMyFill(i){
+  updateT(); buzz(8);
+  netSend({ t: "fill", i });
+  if (myGrid.filled >= myGrid.cells.length) { netSend({ t: "win" }); togetherWin(); }
+}
+
+/* ----- entering / resetting ----- */
+function startTogether(){ enterTogether(false); }          // offline (on a call)
+function enterTogether(online){
+  state.mode = "together"; T.online = online;
+  $("together").classList.toggle("online", online);
   show("together");
+  resetTogether();
+  if (online) { setRole("caller", false); setPhase("connecting"); netStart(); }
+  else { netClose(); setRole("caller", false); setPhase("choose"); }
+}
+function resetTogether(){
+  stopTimer(); clearTimeout(T.nextT); clearTimeout(T.fallbackT);
+  T.turn = 1; T.called = null;
   T.board.build(state.room, state.lvl);
-  buildGrid();
+  myGrid.build(CONFIG.gridSquares); theirGrid.build(CONFIG.gridSquares);
   $("tTotal").textContent = CONFIG.gridSquares;
   updateT();
-  setRole("caller", false);
-  setPhase("choose");
 }
-function updateT(){ $("tFilled").textContent = T.filled; $("tTurn").textContent = T.turn; }
+function updateT(){
+  $("tFilled").textContent = myGrid.filled; $("tTurn").textContent = T.turn;
+  $("tTheirs").textContent = T.online && state.them ? ` · ${state.them} ${theirGrid.filled}/${CONFIG.gridSquares}` : "";
+  $("oLabel").textContent = `${state.them}'s grid · ${theirGrid.filled}/${CONFIG.gridSquares}`;
+}
 
 function setRole(role, advance=true){
   T.role = role;
-  const me = state.player;
   const pill = $("tPill");
   pill.textContent = role === "caller" ? "Calling" : "Finding";
-  pill.style.background = colorOf(me);
+  pill.style.background = colorOf(state.player);
   $("together").classList.toggle("calling", role === "caller");
   if (advance) setPhase(role === "caller" ? "pick" : "ready");
-  requestAnimationFrame(() => { T.board.layout(); layoutGrid(); });
+  requestAnimationFrame(() => { T.board.layout(); myGrid.layout(); theirGrid.layout(); });
 }
 function banner(html){ $("tBanner").innerHTML = html; }
 
 function setPhase(p){
   T.phase = p; stopTimer();
   $("together").classList.toggle("locked", p !== "fill");
-  const b = T.board.el;
-  b.classList.toggle("blur", p === "ready");
+  const b = T.board.el, them = esc(state.them || "your partner");
+  b.classList.toggle("blur", p === "ready" || p === "connecting" || p === "waiting" || p === "choose-wait");
   switch (p){
+    case "connecting":
+      banner(`<p>Connecting to ${them}…</p><small>Both of you: open the same link and tap Play together</small>`); break;
+    case "waiting":
+      banner(`<p>Waiting for ${them} to join…</p><small>Send them the link if you haven't yet</small><button class="btn alt" data-act="sendlink">Send link</button>`); break;
+    case "netfail":
+      banner(`<p>Couldn't connect live</p><small>Check your internet, or play the simpler way on a call</small><button class="btn go" data-act="retry">Try again</button><button class="btn alt" data-act="offline">Play on a call</button>`); break;
+    case "lostconn":
+      banner(`<p>Connection lost</p><button class="btn go" data-act="retry">Reconnect</button><button class="btn alt" data-act="home">Home</button>`); break;
+    case "left":
+      banner(`<p>${them} left the game</p><button class="btn alt" data-act="home">Home</button>`); break;
     case "choose":
       b.classList.remove("blur");
-      banner(`<p>Who goes first?</p><button class="btn go" data-act="call-first">I'll call</button><button class="btn alt" data-act="find-first">I'll find</button>`);
+      banner(T.online
+        ? `<p><span class="live"></span>Connected! Who calls first?</p><button class="btn go" data-act="call-first">Me</button><button class="btn alt" data-act="find-first">${them}</button>`
+        : `<p>Who goes first?</p><button class="btn go" data-act="call-first">I'll call</button><button class="btn alt" data-act="find-first">I'll find</button>`);
       break;
+    case "choose-wait":
+      banner(`<p><span class="live"></span>Connected! ${them} is choosing who starts…</p>`); break;
     case "pick":
-      banner(`<p>Tap a number &amp; say it</p><button class="btn alt" data-act="random">Random number</button>`);
+      banner(T.online
+        ? `<p>Tap a number for ${them} to find</p><button class="btn alt" data-act="random">Random</button>`
+        : `<p>Tap a number &amp; say it</p><button class="btn alt" data-act="random">Random number</button>`);
       break;
     case "fill":
-      banner(`<p>Calling <b>${T.called}</b>. Fill your grid!</p><button class="btn go" data-act="found-stop">They found it</button>`);
-      startTimer(() => endCallerTurn("Time's up!"));
+      // No time limit: keep drawing until the finder finds it
+      if (T.online) banner(`<p>${them} is finding <b>${T.called}</b>. Draw, draw, draw!</p>`);
+      else banner(`<p>Calling <b>${T.called}</b>. Draw until they find it!</p><button class="btn go" data-act="found-stop">They found it</button>`);
       break;
     case "ready":
-      banner(`<p>Listen for the number…</p><button class="btn go" data-act="start-search">Start</button>`);
+      banner(T.online ? `<p>${them} is picking a number…</p>` : `<p>Listen for the number…</p><button class="btn go" data-act="start-search">Start</button>`);
       break;
     case "search":
-      banner(`<p>Find it!</p>`);
-      startTimer(finderTimeout);
+      banner(T.online ? `<p>Find <b>${T.called}</b>! Quick, ${them} is drawing</p>` : `<p>Find it! Quick, they're drawing</p>`);
       break;
   }
 }
@@ -793,6 +960,7 @@ function startTimer(onEnd){
 function stopTimer(){ cancelAnimationFrame(T.raf); $("tRing").classList.add("idle"); setRing("tRing", CONFIG.turnSeconds); }
 
 function nextTurn(role, msg, delay=1600){
+  clearTimeout(T.fallbackT);
   T.phase = "between"; $("together").classList.add("locked");
   banner(`<p>${msg}</p>`);
   clearTimeout(T.nextT);
@@ -801,21 +969,32 @@ function nextTurn(role, msg, delay=1600){
 function endCallerTurn(why){ nextTurn("finder", `${why} Now <b>you</b> find.`); }
 function finderTimeout(){
   T.board.shuffle(); flash($("tMsg"), "Too slow! Shuffling…"); buzz(60);
+  netSend({ t: "timeout" });
   nextTurn("caller", "Time's up! Your turn to call.");
 }
 function callNumber(v){
   const it = T.board.get(v); if (!it) return;
   it.el.classList.add("called","picked"); setTimeout(()=>it.el.classList.remove("picked"), 1300);
-  T.called = v; setPhase("fill");
+  T.called = v;
+  netSend({ t: "call", v });
+  setPhase("fill");
+}
+function applyStart(callerName){
+  resetTogether();
+  setRole(callerName === state.player ? "caller" : "finder");
 }
 
 $("tBanner").addEventListener("click", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
-  if (act === "call-first") setRole("caller");
-  if (act === "find-first") setRole("finder");
+  if (act === "call-first") { if (T.online) { netSend({ t: "start", caller: state.player }); applyStart(state.player); } else setRole("caller"); }
+  if (act === "find-first") { if (T.online) { netSend({ t: "start", caller: state.them }); applyStart(state.them); } else setRole("finder"); }
   if (act === "start-search" && T.phase === "ready") setPhase("search");
   if (act === "found-stop" && T.phase === "fill") { stopTimer(); endCallerTurn("Found!"); }
+  if (act === "retry") { setPhase("connecting"); netStart(); }
+  if (act === "offline") enterTogether(false);
+  if (act === "home") goHome();
+  if (act === "sendlink") $("shareLinkBtn").click();
   if (act === "random" && T.phase === "pick") {
     const open = T.board.items.filter(it => !it.el.classList.contains("called") && !it.el.classList.contains("found"));
     if (!open.length) return toast("No numbers left!");
@@ -830,82 +1009,164 @@ $("tBoard").addEventListener("pointerdown", e => {
     if (used) return toast("Already used, pick another");
     callNumber(v);
   } else if (T.role === "finder" && T.phase === "search") {
-    if (used) return;
-    el.classList.add("found"); buzz(15); stopTimer();
-    nextTurn("caller", `Found <b>${v}</b>! Say it out loud.`);
+    if (T.online) {
+      if (v !== T.called) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]); return; }
+      el.classList.add("found"); buzz(15); stopTimer();
+      netSend({ t: "found", v });
+      nextTurn("caller", `Found <b>${v}</b>! Your turn to call.`);
+    } else {
+      if (used) return;
+      el.classList.add("found"); buzz(15); stopTimer();
+      nextTurn("caller", `Found <b>${v}</b>! Say it out loud.`);
+    }
   }
 });
 
-/* ----- grid (draw a mark in each square) ----- */
-function buildGrid(){
-  const g = $("tGrid"); g.innerHTML = ""; T.cells = [];
-  for (let i=0; i<CONFIG.gridSquares; i++){
-    const d = document.createElement("div"); d.className = "cell";
-    const cv = document.createElement("canvas"); d.appendChild(cv); g.appendChild(d);
-    const cell = { el: d, cv, strokes: [], len: 0, filled: false, drawing: false, size: 0 };
-    T.cells.push(cell);
-    const pt = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height }; };
-    cv.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      if (T.phase !== "fill") { if (T.role === "caller" && T.phase === "pick" && Date.now()-T.warned > 1500) { T.warned = Date.now(); toast("Call a number first"); } return; }
-      if (cell.filled) return;
-      try { cv.setPointerCapture(e.pointerId); } catch(_){}
-      cell.cur = [pt(e)]; cell.strokes.push(cell.cur); cell.drawing = true;
-    });
-    cv.addEventListener("pointermove", e => {
-      if (!cell.drawing) return;
-      if (T.phase !== "fill") { cell.drawing = false; return; }
-      const p = pt(e), last = cell.cur[cell.cur.length-1];
-      cell.len += Math.hypot(p.x-last.x, p.y-last.y);
-      cell.cur.push(p); drawSeg(cell, last, p);
-      if (!cell.filled && cell.len >= .6) fillCell(cell);
-    });
-    const end = () => { cell.drawing = false; };
-    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+/* ----- live connection (PeerJS, free, no account needed) ----- */
+const Net = { peer: null, conn: null, bc: null, host: false, ready: false, paired: false, hello: false, tries: 0 };
+function loadPeerJS(){
+  if (window.Peer) return Promise.resolve(true);
+  return new Promise(res => {
+    const sc = document.createElement("script");
+    sc.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+    sc.onload = () => res(!!window.Peer); sc.onerror = () => res(false);
+    document.head.appendChild(sc);
+  });
+}
+function netSend(m){
+  if (!T.online) return;
+  try {
+    if (Net.bc) Net.bc.postMessage(m);
+    else if (Net.conn && Net.conn.open) Net.conn.send(m);
+  } catch(e){}
+}
+function netClose(){
+  clearTimeout(T.connT);
+  const { conn, peer, bc } = Net;
+  Object.assign(Net, { peer: null, conn: null, bc: null, ready: false, paired: false, hello: false });
+  try { conn && conn.close(); } catch(e){}
+  try { peer && peer.destroy(); } catch(e){}
+  try { bc && bc.close(); } catch(e){}
+}
+const hostId = () => "ftn-" + hashStr("find-the-number|" + state.room).toString(36) + "-host";
+async function netStart(){
+  netClose(); Net.tries = 0;
+  clearTimeout(T.connT);
+  T.connT = setTimeout(() => { if (!Net.paired && T.online && (T.phase === "connecting")) { netClose(); setPhase("netfail"); } }, 25000);
+  const local = params.get("local");   // ?local=host / ?local=guest : test with two tabs on one computer
+  if (local) {
+    Net.bc = new BroadcastChannel("ftn-" + state.room); Net.host = local === "host";
+    Net.bc.onmessage = e => onNet(e.data);
+    if (Net.host) setPhase("waiting"); else Net.bc.postMessage({ t: "join" });
+    return;
   }
-  layoutGrid();
+  if (!(await loadPeerJS())) { setPhase("netfail"); return; }
+  tryHost();
 }
-if (window.ResizeObserver) new ResizeObserver(() => layoutGrid()).observe($("tGridWrap"));
-function layoutGrid(){
-  const wrap = $("tGridWrap"), g = $("tGrid");
-  const W = wrap.clientWidth - 20, H = wrap.clientHeight - 14, N = T.cells.length;
-  if (W <= 0 || H <= 0 || !N) return;
-  let best = { c:1, s:0 };
-  for (let c=1; c<=N; c++){ const s = Math.min(W/c, H/Math.ceil(N/c)); if (s > best.s) best = { c, s }; }
-  const gap = 5, size = Math.max(10, Math.floor(best.s) - gap), dpr = window.devicePixelRatio || 1;
-  g.style.gridTemplateColumns = `repeat(${best.c}, ${size}px)`; g.style.gap = gap+"px";
-  for (const cell of T.cells){
-    cell.el.style.width = cell.el.style.height = size+"px";
-    cell.cv.style.width = cell.cv.style.height = size+"px";
-    cell.cv.width = cell.cv.height = Math.round(size*dpr); cell.size = size;
-    redraw(cell);
+function tryHost(){
+  const p = new Peer(hostId()); Net.peer = p;
+  p.on("open", () => { if (Net.peer !== p) return; Net.host = true; if (!Net.paired) setPhase("waiting"); });
+  p.on("connection", c => {
+    if (Net.conn && Net.conn.open) { c.on("open", () => c.close()); return; }
+    bindConn(c);
+  });
+  p.on("error", err => {
+    if (Net.peer !== p) return;
+    if (err.type === "unavailable-id") { try { p.destroy(); } catch(_){} tryGuest(); }
+    else netError(err);
+  });
+  p.on("disconnected", () => { try { if (Net.peer === p && !p.destroyed) p.reconnect(); } catch(_){} });
+}
+function tryGuest(){
+  const p = new Peer(); Net.peer = p; Net.host = false;
+  p.on("open", () => { if (Net.peer === p) bindConn(p.connect(hostId(), { reliable: true })); });
+  p.on("error", err => {
+    if (Net.peer !== p) return;
+    if (err.type === "peer-unavailable") retryLater(); else netError(err);
+  });
+}
+function retryLater(){
+  if (++Net.tries > 6) { netClose(); setPhase("netfail"); return; }
+  try { Net.peer && Net.peer.destroy(); } catch(_){}
+  Net.peer = null;
+  setTimeout(() => { if (T.online && !Net.paired && (T.phase === "connecting" || T.phase === "waiting")) tryHost(); }, 1500);
+}
+function netError(err){ console.warn("connection:", err && err.type); if (!Net.paired) { netClose(); setPhase("netfail"); } }
+function bindConn(c){
+  Net.conn = c;
+  c.on("open", () => { Net.ready = true; sendHello(); });
+  c.on("data", onNet);
+  c.on("close", () => {
+    if (Net.conn !== c) return;
+    Net.ready = false; Net.paired = false;
+    if (state.mode === "together" && T.online && T.phase !== "over" && T.phase !== "left") { stopTimer(); clearTimeout(T.nextT); setPhase("lostconn"); }
+  });
+}
+function sendHello(){ Net.hello = true; netSend({ t: "hello", name: state.player, color: state.myColor, lvl: state.lvl, host: Net.host }); }
+
+function onNet(m){
+  if (!m || !T.online) return;
+  const them = esc(state.them || "your partner");
+  switch (m.t){
+    case "join":   // local test mode only
+      if (Net.host) { Net.ready = true; sendHello(); } break;
+    case "hello": {
+      if (!Net.hello) sendHello();
+      if (Net.paired) break;
+      Net.paired = true; clearTimeout(T.connT);
+      if (m.name) state.them = String(m.name).slice(0,16);
+      if (!Net.host) {
+        if (LEVELS[m.lvl]) state.lvl = Number(m.lvl);
+        if (m.color === "purple" || m.color === "orange") state.myColor = otherColor(m.color);
+      }
+      resetTogether();
+      toast("Connected with " + state.them);
+      setRole("caller", false);
+      setPhase(Net.host ? "choose" : "choose-wait");
+      break;
+    }
+    case "start": applyStart(m.caller); break;
+    case "call":
+      if (T.role === "finder" && (T.phase === "ready" || T.phase === "between")) {
+        clearTimeout(T.nextT); T.called = Number(m.v);
+        if (T.phase === "between") { T.turn++; setRole("finder", false); }
+        setPhase("search"); buzz(20);
+      }
+      break;
+    case "stroke": theirGrid.addStroke(m.i, m.p || []); break;
+    case "fill": theirGrid.markFilled(m.i); updateT(); break;
+    case "found":
+      if (T.role === "caller" && (T.phase === "fill" || T.phase === "fillover")) { stopTimer(); nextTurn("finder", `${them} found it! Now <b>you</b> find.`); }
+      break;
+    case "timeout":
+      if (T.role === "caller" && (T.phase === "fill" || T.phase === "fillover")) { stopTimer(); nextTurn("finder", `${them} ran out of time! Now <b>you</b> find.`); }
+      break;
+    case "win": togetherLost(); break;
+    case "reset": doReset(false); break;
+    case "box": case "boxpick": onBoxMsg(m); break;
+    case "bye": stopTimer(); clearTimeout(T.nextT); T.phase = "left"; if (!$("together").classList.contains("active")) show("together"); setPhase("left"); break;
   }
 }
-function ctxOf(cell){
-  const ctx = cell.cv.getContext("2d"), s = cell.cv.width;
-  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = Math.max(2, s*.09); ctx.strokeStyle = colorOf(state.player);
-  return { ctx, s };
-}
-function drawSeg(cell, a, b){ const { ctx, s } = ctxOf(cell); ctx.beginPath(); ctx.moveTo(a.x*s, a.y*s); ctx.lineTo(b.x*s, b.y*s); ctx.stroke(); }
-function redraw(cell){
-  const { ctx, s } = ctxOf(cell); ctx.clearRect(0,0,s,s);
-  for (const st of cell.strokes){ if (st.length < 2) continue; ctx.beginPath(); ctx.moveTo(st[0].x*s, st[0].y*s); for (const p of st) ctx.lineTo(p.x*s, p.y*s); ctx.stroke(); }
-}
-function fillCell(cell){
-  cell.filled = true; cell.el.classList.add("filled"); T.filled++; updateT(); buzz(8);
-  if (T.filled >= T.cells.length) togetherWin();
+function doReset(send){
+  $("boxOverlay").classList.remove("show"); $("couponOverlay").classList.remove("show");
+  if (send) netSend({ t: "reset" });
+  show("together"); resetTogether();
+  setRole("caller", false);
+  setPhase(Net.host ? "choose" : "choose-wait");
 }
 
-function togetherEnd(){ stopTimer(); clearTimeout(T.nextT); T.phase = "over"; }
+function togetherEnd(){ stopTimer(); clearTimeout(T.nextT); clearTimeout(T.fallbackT); T.phase = "over"; }
+function togetherAgain(){ if (T.online && Net.paired) doReset(true); else enterTogether(T.online); }
 function togetherWin(){
   togetherEnd();
   showResult({
     eyebrow: `Together · ${LEVELS[state.lvl].name}`, title: "<em>You</em> won!",
-    big: "Grid full", vs: "", chips: `<span class="chip">${plural(T.turn,"turn")}</span>`,
+    big: "Grid full", vs: T.online ? `<div class="win">${esc(state.player)}<b>${myGrid.filled}</b></div><div>${esc(state.them)}<b>${theirGrid.filled}</b></div>` : "",
+    chips: `<span class="chip">${plural(T.turn,"turn")}</span>`,
     note: "You filled your grid first.", winner: state.player, showIWon: false,
     shareLabel: "Tell " + other(state.player),
-    share: () => `Game: Find the Number!\n${state.player} filled the grid first and won a coupon 🎟`,
-    again: startTogether, harder: false,
+    share: () => `Game: Find the Number!\n${state.player} filled the grid first and won the blind box 🎟`,
+    again: togetherAgain, harder: false,
   });
 }
 function togetherLost(){
@@ -913,14 +1174,21 @@ function togetherLost(){
   const w = other(state.player);
   showResult({
     eyebrow: `Together · ${LEVELS[state.lvl].name}`, title: `<em>${esc(w)}</em> wins!`,
-    big: `${T.filled}/${T.cells.length}`, vs: "", chips: `<span class="chip">${plural(T.turn,"turn")}</span>`,
-    note: `${w} filled their grid first. You got ${T.filled} squares.`, winner: w, showIWon: false,
-    shareLabel: "", share: null, again: startTogether, harder: false,
+    big: `${myGrid.filled}/${myGrid.cells.length}`,
+    vs: T.online ? `<div>${esc(state.player)}<b>${myGrid.filled}</b></div><div class="win">${esc(w)}<b>${theirGrid.filled}</b></div>` : "",
+    chips: `<span class="chip">${plural(T.turn,"turn")}</span>`,
+    note: `${w} filled their grid first. You got ${myGrid.filled} squares.`, winner: w, showIWon: false,
+    shareLabel: "", share: null, again: togetherAgain, harder: false,
   });
 }
 
 /* ----- menu ----- */
-$("tMenuBtn").addEventListener("click", () => { $("lostBtn").textContent = other(state.player) + " filled their grid first"; $("menu").classList.add("show"); });
+$("tMenuBtn").addEventListener("click", () => {
+  $("lostBtn").textContent = other(state.player) + " filled their grid first";
+  document.querySelector('#menu [data-act="swap"]').style.display = T.online ? "none" : "";
+  $("lostBtn").style.display = T.online ? "none" : "";
+  $("menu").classList.add("show");
+});
 $("menu").addEventListener("click", e => {
   const a = e.target.closest("[data-act]");
   if (!a) { if (e.target.id === "menu") $("menu").classList.remove("show"); return; }
@@ -933,7 +1201,7 @@ $("menu").addEventListener("click", e => {
 
 /* ================= RESULT ================= */
 function showResult(o){
-  state.result = o;
+  state.result = o; state.gameNo = (state.gameNo || 0) + 1;
   $("resLevel").textContent = o.eyebrow;
   $("resTitle").innerHTML = o.title;
   $("resBig").textContent = o.big;
@@ -941,7 +1209,7 @@ function showResult(o){
   $("resChips").innerHTML = o.chips || "";
   $("resNote").textContent = o.note || "";
   $("couponBtn").style.display = o.winner ? "" : "none";
-  if (o.winner) $("couponBtn").textContent = o.winner === state.player ? "Open my coupon" : `Open ${o.winner}'s coupon`;
+  if (o.winner) $("couponBtn").textContent = o.winner === state.player ? "Open my blind box" : `See ${o.winner}'s blind box`;
   $("shareResBtn").style.display = o.share ? "" : "none";
   $("shareResBtn").textContent = o.shareLabel || "";
   $("iWonBtn").style.display = o.showIWon ? "" : "none";
@@ -956,17 +1224,8 @@ $("againBtn").addEventListener("click", () => state.result.again());
 $("harderBtn").addEventListener("click", () => { state.lvl = state.lvl === 25 ? 50 : 100; syncUrl(); state.result.again(); });
 $("homeBtn").addEventListener("click", goHome);
 
-/* ================= COUPONS ================= */
-function pickCoupon(){
-  const all = CONFIG.coupons.map((_,i)=>i);
-  let used = []; try { used = JSON.parse(store("ftn:used") || "[]"); } catch(e){}
-  let pool = all.filter(i => !used.includes(i));
-  if (!pool.length) { used = []; pool = all; }
-  const i = pool[Math.floor(Math.random()*pool.length)];
-  used.push(i); store("ftn:used", JSON.stringify(used));
-  return CONFIG.coupons[i];
-}
-// zigzag edges + date code on the stubs
+/* ================= BLIND BOX COUPONS ================= */
+// zigzag edges + date code on the big ticket
 (function decorateTicket(){
   let h = "";
   for (let y=0; y<=200; y+=10) h += `<polygon points="0,${y-5} 6,${y} 0,${y+5}"/><polygon points="360,${y-5} 354,${y} 360,${y+5}"/>`;
@@ -987,42 +1246,111 @@ function styleTicket(winner, solid){
   const t = $("ticket"), c = colorOf(winner);
   t.style.setProperty("--tFill", solid ? c : tint(c,.6));
   t.style.setProperty("--tInk",  solid ? "#FFFBF5" : shade(c,.45));
-  t.style.setProperty("--tHeart", solid ? "#ffffff" : "#ffffff");
+  t.style.setProperty("--tHeart", "#ffffff");
 }
-function openCoupon(winner){
-  const t = $("ticket");
-  t.classList.add("sealed"); t.classList.remove("reveal");
-  t._winner = winner; t._prize = null;
-  styleTicket(winner, false);
-  $("tLabel").textContent = "Winner's coupon";
-  $("tPrize").textContent = "Tap to open";
-  $("tNote").textContent = "for " + winner;
-  $("tHint").style.visibility = "hidden";
-  $("sendCouponBtn").style.display = "none";
-  $("couponOverlay").classList.add("show");
-  t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+
+const B = { game: -1, winner: "", order: null, picked: [], canPick: false };
+const maxPicks = () => Math.min(CONFIG.picks || 2, CONFIG.coupons.length);
+const isLive = () => state.mode === "together" && T.online && Net.paired;
+
+function openCoupon(winner){ openBox(winner); }
+function openBox(winner){
+  if (B.game !== state.gameNo || B.winner !== winner) {
+    // new box for this game
+    B.game = state.gameNo; B.winner = winner; B.picked = [];
+    B.canPick = !(isLive() && winner !== state.player);
+    if (B.canPick) {
+      B.order = shuffleArr(CONFIG.coupons.map((_,i)=>i), Math.random);
+      if (isLive()) netSend({ t: "box", order: B.order });
+    } else B.order = null;   // wait for the winner to open it
+  }
+  styleBox(); buildBox(); $("boxOverlay").classList.add("show");
 }
-$("ticket").addEventListener("click", () => {
-  const t = $("ticket"); if (!t.classList.contains("sealed")) return;
-  t.classList.remove("sealed","shake"); void t.offsetWidth; t.classList.add("reveal");
-  t._prize = pickCoupon();
-  setTimeout(() => {
-    styleTicket(t._winner, CONFIG.coupons.indexOf(t._prize) % 2 === 1);
-    $("tLabel").textContent = "Just for " + t._winner;
-    $("tPrize").textContent = t._prize.title;
-    $("tNote").textContent = t._prize.note || "";
-  }, 300);
-  $("tHint").style.visibility = "";
-  $("sendCouponBtn").textContent = "Send to " + (t._winner === state.player ? other(state.player) : t._winner);
-  $("sendCouponBtn").style.display = "";
-  buzz([20,40,20]);
+function styleBox(){
+  const w = $("boxOverlay").querySelector(".boxwrap"), c = colorOf(B.winner);
+  w.style.setProperty("--who", c); w.style.setProperty("--whoDark", shade(c,.45));
+}
+function buildBox(){
+  const n = B.order ? B.order.length : CONFIG.coupons.length;
+  let h = "";
+  for (let pos=0; pos<n; pos++){
+    const p = B.order ? CONFIG.coupons[B.order[pos]] : null;
+    h += `<div class="bcard" data-pos="${pos}"><div class="in">
+      <div class="face back"><svg viewBox="-2 -2 64 94"><use href="#s-heart"/></svg><b>?</b><small>No. ${pos+1}</small></div>
+      <div class="face front">${p ? `<i>Just for ${esc(B.winner)}</i><strong>${esc(p.title)}</strong><span>${esc(p.note||"")}</span>` : ""}</div>
+    </div></div>`;
+  }
+  $("boxGrid").innerHTML = h;
+  updateBox();
+}
+function updateBox(){
+  const max = maxPicks(), done = B.picked.length >= max, left = max - B.picked.length, w = esc(B.winner);
+  document.querySelectorAll("#boxGrid .bcard").forEach(card => {
+    const pos = Number(card.dataset.pos), open = B.picked.includes(pos);
+    card.classList.toggle("open", open);
+    card.classList.toggle("locked", done && !open || !B.order);
+    card.classList.toggle("ready", B.canPick && !done && !open && !!B.order);
+    card.classList.toggle("pulse", B.canPick && B.picked.length === 0 && !!B.order);
+  });
+  let sub;
+  if (B.canPick) sub = done ? "Here are your picks! The rest stay a mystery." : `Pick ${left} ${left===1?"coupon":"coupons"} · just for ${w}`;
+  else if (!B.order) sub = `Waiting for ${w} to open the box…`;
+  else sub = done ? `${w} picked these! The rest stay a mystery.` : `${w} is picking ${max} coupons…`;
+  $("boxSub").innerHTML = sub;
+  $("boxHint").textContent = B.picked.length ? "Tap an opened coupon to see it big" : "";
+  const toWho = B.winner === state.player ? other(state.player) : B.winner;
+  $("boxSend").textContent = "Send to " + toWho;
+  $("boxSend").style.display = done ? "" : "none";
+}
+function pickCard(pos){
+  if (!B.canPick || !B.order || B.picked.includes(pos) || B.picked.length >= maxPicks()) return;
+  B.picked.push(pos); buzz([20,40,20]);
+  if (isLive()) netSend({ t: "boxpick", pos });
+  updateBox();
+}
+$("boxGrid").addEventListener("click", e => {
+  const card = e.target.closest(".bcard"); if (!card) return;
+  const pos = Number(card.dataset.pos);
+  if (B.picked.includes(pos)) { setTimeout(() => showTicket(B.winner, B.order[pos]), 50); return; }
+  pickCard(pos);
 });
+$("boxSend").addEventListener("click", () => {
+  const lines = B.picked.map(pos => { const p = CONFIG.coupons[B.order[pos]]; return `🎟 ${p.title}${p.note ? " (" + p.note + ")" : ""}`; });
+  shareText(`${B.winner} won the blind box in Game: Find the Number!\n${lines.join("\n")}`);
+});
+$("boxClose").addEventListener("click", () => $("boxOverlay").classList.remove("show"));
+// live mode: the other phone follows along
+function onBoxMsg(m){
+  if (m.t === "box") {
+    state.gameNo = state.gameNo || 0;
+    B.game = state.gameNo; B.winner = other(state.player); B.canPick = false;
+    B.order = m.order; B.picked = [];
+    styleBox(); buildBox(); $("boxOverlay").classList.add("show");
+  } else if (m.t === "boxpick" && B.order) {
+    if (!B.picked.includes(m.pos)) B.picked.push(m.pos);
+    updateBox(); buzz(20);
+  }
+}
+
+// Big ticket view of one coupon
+function showTicket(winner, idx){
+  const p = CONFIG.coupons[idx], t = $("ticket");
+  t._winner = winner; t._prize = p;
+  styleTicket(winner, idx % 2 === 1);
+  $("tLabel").textContent = "Just for " + winner;
+  $("tPrize").textContent = p.title;
+  $("tNote").textContent = p.note || "";
+  $("tHint").style.visibility = "";
+  $("sendCouponBtn").textContent = "Send to " + (winner === state.player ? other(state.player) : winner);
+  $("sendCouponBtn").style.display = "";
+  $("couponOverlay").classList.add("show");
+  t.classList.remove("reveal"); void t.offsetWidth; t.classList.add("reveal");
+}
 $("sendCouponBtn").addEventListener("click", () => {
   const t = $("ticket"), p = t._prize;
   shareText(`🎟 Coupon for ${t._winner}: ${p.title}${p.note ? " (" + p.note + ")" : ""}\nGame: Find the Number!`);
 });
 $("closeCouponBtn").addEventListener("click", () => $("couponOverlay").classList.remove("show"));
-
 
 /* ================= DOODLES (start + result only) ================= */
 // [stamp, x%, y%, height px, rotation, style]  (stamps are 2:3 ovals)
