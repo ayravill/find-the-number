@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Find the Number!</title>
-<meta name="description" content="A prize is waiting for the winner :>">
+<meta name="description" content="Can you find them all?">
 <meta name="theme-color" content="#8E82AA">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Find the Number!">
-<meta property="og:description" content="A prize is waiting for the winner :>">
+<meta property="og:description" content="Can you find them all?">
 <meta property="og:image" content="https://ayravill.github.io/find-the-number/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Find the Number!">
-<meta name="twitter:description" content="A prize is waiting for the winner :>">
+<meta name="twitter:description" content="Can you find them all?">
 <meta name="twitter:image" content="https://ayravill.github.io/find-the-number/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -289,8 +289,7 @@
     <div class="doodles" id="startDoodles"></div>
     <div class="card">
       <div class="cardDoodles" id="startCardDoodles"></div>
-      <h1 style="margin-bottom:.15em"><em>Find</em> the Number!</h1>
-      <p class="eyebrow" style="margin:0 0 18px;letter-spacing:.12em">A prize is waiting for the <span style="white-space:nowrap">winner :&gt;</span></p>
+      <h1><em>Find</em> the Number!</h1>
       <div class="who">
         <label>Your name<input id="meName" maxlength="16" placeholder="e.g. Bubu" autocomplete="off"></label>
         <label>Partner's name<input id="themName" maxlength="16" placeholder="e.g. Dudu" autocomplete="off"></label>
@@ -299,7 +298,6 @@
       <div class="challenge" id="challengeBox" style="display:none"></div>
 
       <div class="levels" id="levels"></div>
-      <p class="small">Board <span class="code" id="roomCode"></span></p>
       <div class="row">
         <button class="btn ghost" id="shareLinkBtn">Send link</button>
         <button class="btn ghost" id="newBoardBtn">New board</button>
@@ -569,7 +567,7 @@ function shareText(text){
       `<div class="dd paper" style="left:12%;top:50%;width:34px;height:52px;margin:-26px 0 0 -17px;--rot:-10deg"><svg viewBox="-2 -2 64 94"><use href="#s-lily"/></svg></div>` +
       `<div class="dd ember" style="left:88%;top:50%;width:34px;height:52px;margin:-26px 0 0 -17px;--rot:10deg"><svg viewBox="-2 -2 64 94"><use href="#s-stars"/></svg></div>` +
       `<b><em>Find</em> the Number!</b></div>` +
-      `<div class="meta"><small>${esc(location.host || "ayravill.github.io")}</small><strong>Find the Number!</strong><span>A prize is waiting for the winner :&gt;</span></div></div>`;
+      `<div class="meta"><small>${esc(location.host || "ayravill.github.io")}</small><strong>Find the Number!</strong><span>Can you find them all?</span></div></div>`;
   }
   $("shareBubble").innerHTML = html;
   $("shareSend").style.display = navigator.share ? "" : "none";
@@ -666,7 +664,6 @@ function renderStart(){
   const c = activeChallenge();
   $("challengeBox").style.display = c ? "" : "none";
   if (c) $("challengeBox").innerHTML = `${esc(c.from)} challenged you to a speed run! Time to beat: <b>${fmt(c.time)}</b>`;
-  $("roomCode").textContent = state.room;
   $("levels").innerHTML = Object.entries(LEVELS).map(([n,L]) =>
     `<button class="lvl ${Number(n)===state.lvl?"sel":""}" data-n="${n}"><b>${L.name}</b><small>1 – ${n}</small></button>`).join("");
   const b = Number(store("ftn:best:"+state.lvl));
@@ -787,8 +784,13 @@ const QUIPS_FAIL = [
 ];
 const pickQuip = list => list[Math.floor(Math.random()*list.length)].replace("{p}", state.them || "your partner");
 
+function endChallenge(){
+  // a challenge is played once; "Play again" after it gives a fresh board
+  if (state.challenge) { state.challenge = null; syncUrl(); }
+}
 function sFail(quit){
   S.running=false; cancelAnimationFrame(S.raf);
+  endChallenge();
   const N = state.lvl;
   setTimeout(() => showResult({
     eyebrow: `Speed run · ${LEVELS[state.lvl].name}`,
@@ -813,6 +815,7 @@ function sFinish(){
   const isBest = prev === null || total < prev; if (isBest) store(key, String(total));
   $("sTimer").textContent = fmt(total);
   const c = activeChallenge(), chips = `<span class="chip">${plural(S.misses,"miss")}</span><span class="chip">${plural(S.shuffles,"shuffle")}</span>`;
+  endChallenge();
   const base = { eyebrow: `Speed run · ${LEVELS[state.lvl].name}`, big: fmt(total), chips, again: startSpeed, harder: state.lvl < 100,
                  note: isBest ? (prev===null ? "" : "New personal best!") : "Your best: " + fmt(prev) };
   setTimeout(() => {
