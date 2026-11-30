@@ -256,6 +256,7 @@
   .sharebox .btn{flex:1}
   .sharebox .btn.go{background:var(--ember);color:var(--paper)}
 
+  .cardSound{position:absolute;top:14px;right:14px;z-index:2;border:0;background:var(--soft);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:.92rem;opacity:0;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -292,6 +293,7 @@
     <div class="doodles" id="startDoodles"></div>
     <div class="card">
       <div class="cardDoodles" id="startCardDoodles"></div>
+      <button class="soundBtn cardSound" title="Sound on/off">🔊</button>
       <h1><em>Find</em> the Number!</h1>
       <div class="who">
         <label>Your name<input id="meName" maxlength="16" placeholder="e.g. Bubu" autocomplete="off"></label>
@@ -331,7 +333,7 @@
         <h4><em>Solo</em> speed run</h4>
         <ol>
           <li>Find every number in the shuffled order shown, as fast as you can.</li>
-          <li>10 seconds per number or the board shuffles. <b>3 shuffles and it's over!</b> Wrong tap = +1s.</li>
+          <li>10 seconds per number on Easy, 15 on Medium, 20 on Hard, or the board shuffles. <b>3 shuffles and it's over!</b> Wrong tap = +1s.</li>
           <li>Send your time. Your partner can try the same board and see who's faster. (Coupons are only for Play together.)</li>
         </ol>
       </details>
@@ -350,6 +352,7 @@
         <div class="big" id="sTimer">0:00.0</div>
         <small><span id="sMisses">0</span> miss · <span id="sShuffles">0</span>/<span id="sMax">3</span> strikes</small>
       </div>
+      <button class="hudbtn soundBtn" title="Sound on/off">🔊</button>
       <button class="hudbtn" id="sQuit" title="Quit">✕</button>
     </header>
     <div class="progress"><i id="sBar"></i></div>
@@ -372,6 +375,7 @@
         <div class="big">Grid <span id="tFilled">0</span>/<span id="tTotal">0</span></div>
         <small>Turn <span id="tTurn">1</span><span id="tTheirs"></span></small>
       </div>
+      <button class="hudbtn soundBtn" title="Sound on/off">🔊</button>
       <button class="hudbtn" id="tMenuBtn" title="Menu">☰</button>
     </header>
     <div class="banner" id="tBanner"></div>
@@ -491,6 +495,7 @@ const CONFIG = {
 
   gridSquares: { 25: 20, 50: 30, 100: 40 },   // squares to fill in "Play together": Easy, Medium, Hard
   turnSeconds: 10,
+  soloSeconds: { 25: 10, 50: 15, 100: 20 },   // solo speed run seconds per number: Easy, Medium, Hard
   soloStrikes: 3,             // solo speed run: this many shuffles and it's over            // seconds per number
 
   // Blind box: the winner picks this many mystery coupons.
@@ -526,6 +531,43 @@ function plural(n, w){ return n+" "+w+(n===1?"":(w.endsWith("s")?"es":"s")); }
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); $(id).classList.add("active"); }
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
 function flash(el, text){ el.innerHTML="<span>"+text+"</span>"; el.classList.remove("show"); void el.offsetWidth; el.classList.add("show"); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove("show"),1100); }
+/* ---------- sounds (made in the browser, no files) ---------- */
+const Snd = { ctx: null, on: (function(){ try { return localStorage.getItem("ftn:sound") !== "off"; } catch(e){ return true; } })() };
+function ac(){
+  if (!Snd.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { Snd.ctx = new AC(); } catch(e){ return null; } }
+  if (Snd.ctx.state === "suspended") Snd.ctx.resume();
+  return Snd.ctx;
+}
+document.addEventListener("pointerdown", () => { if (Snd.on) ac(); }, { passive: true });
+function tone(freq, dur, o = {}){
+  if (!Snd.on) return; const c = ac(); if (!c) return;
+  const t = c.currentTime + (o.when || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || "sine"; osc.frequency.setValueAtTime(freq, t);
+  if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(c.destination); osc.start(t); osc.stop(t + dur + .03);
+}
+const SFX = {
+  tick:    () => tone(1250, .04, { type: "square", vol: .03 }),
+  tock:    () => { tone(1700, .07, { type: "square", vol: .07 }); tone(1700, .05, { type: "square", vol: .05, when: .14 }); },
+  count:   () => tone(660, .16, { type: "triangle", vol: .16 }),
+  go:      () => tone(990, .32, { type: "triangle", vol: .2 }),
+  ding:    () => { tone(880, .12, { vol: .13 }); tone(1320, .2, { vol: .11, when: .07 }); },
+  wrong:   () => tone(170, .2, { type: "sawtooth", vol: .06, slide: 120 }),
+  whoosh:  () => tone(260, .38, { type: "triangle", vol: .13, slide: 1100 }),
+  pop:     () => tone(480, .1, { vol: .16, slide: 980 }),
+  scribble:() => tone(2200 + Math.random()*500, .03, { type: "square", vol: .018 }),
+  flip:    () => tone(620, .14, { type: "triangle", vol: .13, slide: 1250 }),
+  win:     () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? .5 : .22, { type: "triangle", vol: .15, when: i * .12 })),
+  wenk:    () => { tone(330, .32, { type: "sawtooth", vol: .07, slide: 300 }); tone(262, .75, { type: "sawtooth", vol: .07, when: .38, slide: 180 }); },
+  fail:    () => [392, 370, 349, 311].forEach((f, i) => tone(f, i === 3 ? .7 : .28, { type: "sawtooth", vol: .055, when: i * .32, slide: i === 3 ? 250 : null })),
+};
+function soundBtnLabel(){ return Snd.on ? "🔊" : "🔇"; }
+function toggleSound(){
+  Snd.on = !Snd.on; try { localStorage.setItem("ftn:sound", Snd.on ? "on" : "off"); } catch(e){}
+  document.querySelectorAll(".soundBtn").forEach(b => b.textContent = soundBtnLabel());
+  if (Snd.on) { ac(); SFX.ding(); }
+}
 function buzz(p){ if (navigator.vibrate) navigator.vibrate(p); }
 function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 
@@ -601,10 +643,10 @@ $("shareOverlay").addEventListener("click", e => { if (e.target.id === "shareOve
 /* ---------- ring timer ---------- */
 const RING_LEN = 2*Math.PI*19;
 document.querySelectorAll(".ring .fg").forEach(c => c.style.strokeDasharray = RING_LEN);
-function setRing(id, left){
+function setRing(id, left, total = CONFIG.turnSeconds){
   const r = $(id);
   r.querySelector("span").textContent = Math.max(0, Math.ceil(left));
-  r.querySelector(".fg").style.strokeDashoffset = RING_LEN * (1 - Math.max(0,left)/CONFIG.turnSeconds);
+  r.querySelector(".fg").style.strokeDashoffset = RING_LEN * (1 - Math.max(0,left)/total);
   r.classList.toggle("low", left <= 3);
 }
 
@@ -756,18 +798,21 @@ function sUpdate(){
   $("sBar").style.width = (S.idx/N*100)+"%";
 }
 const sElapsed = () => (performance.now()-S.start)/1000 + S.misses*MISS_PENALTY;
+const soloSecs = () => (CONFIG.soloSeconds && CONFIG.soloSeconds[state.lvl]) || CONFIG.turnSeconds;
 function sTick(){
   if (!S.running) return;
   const now = performance.now();
   $("sTimer").textContent = fmt(sElapsed());
-  let left = CONFIG.turnSeconds - (now - S.numStart)/1000;
+  const secs = soloSecs();
+  let left = secs - (now - S.numStart)/1000;
+  { const sec = Math.ceil(left); if (left > 0 && sec !== S.lastSec) { S.lastSec = sec; if (sec <= 3) SFX.tock(); else SFX.tick(); } }
   if (left <= 0){
-    S.shuffles++; sUpdate(); buzz(60);
+    S.shuffles++; sUpdate(); buzz(60); S.lastSec = null;
     if (S.shuffles >= CONFIG.soloStrikes) { sFail(); return; }
-    S.board.shuffle(); flash($("sMsg"), `Too slow! Shuffling… (${S.shuffles}/${CONFIG.soloStrikes})`);
-    S.numStart = now; left = CONFIG.turnSeconds;
+    S.board.shuffle(); SFX.whoosh(); flash($("sMsg"), `Too slow! Shuffling… (${S.shuffles}/${CONFIG.soloStrikes})`);
+    S.numStart = now; left = secs;
   }
-  setRing("sRing", left);
+  setRing("sRing", left, secs);
   S.raf = requestAnimationFrame(sTick);
 }
 function startSpeed(){
@@ -779,13 +824,13 @@ function startSpeed(){
   S.seed = ch && ch.seed ? ch.seed : Math.random().toString(36).slice(2,8);
   S.order = shuffleArr([...Array(state.lvl)].map((_,i)=>i+1), mulberry32(hashStr(S.seed+"|order|"+state.lvl)));
   show("game"); S.board.build("solo-"+S.seed, state.lvl);
-  $("sTimer").textContent = fmt(0); setRing("sRing", CONFIG.turnSeconds); sUpdate();
+  $("sTimer").textContent = fmt(0); setRing("sRing", soloSecs(), soloSecs()); sUpdate();
   const count = $("sCount"); S.board.el.classList.add("blur"); count.classList.add("show");
-  let n = 3; count.textContent = n;
+  let n = 3; count.textContent = n; SFX.count(); S.lastSec = null;
   S.iv = setInterval(() => {
     n--;
-    if (n > 0) count.textContent = n;
-    else if (n === 0) count.textContent = "Go!";
+    if (n > 0) { count.textContent = n; SFX.count(); }
+    else if (n === 0) { count.textContent = "Go!"; SFX.go(); }
     else { clearInterval(S.iv); count.classList.remove("show"); S.board.el.classList.remove("blur");
            S.start = S.numStart = performance.now(); S.running = true; sTick(); }
   }, 700);
@@ -794,10 +839,10 @@ $("sBoard").addEventListener("pointerdown", e => {
   if (!S.running) return;
   const el = e.target.closest(".num"); if (!el || el.classList.contains("found")) return;
   if (Number(el.dataset.v) === S.order[S.idx]){
-    el.classList.add("found"); S.idx++; S.numStart = performance.now(); sUpdate(); buzz(10);
+    el.classList.add("found"); S.idx++; S.numStart = performance.now(); S.lastSec = null; sUpdate(); buzz(10); if (S.idx < state.lvl) SFX.ding();
     if (S.idx >= state.lvl) sFinish();
   } else {
-    S.misses++; sUpdate(); el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]);
+    S.misses++; sUpdate(); el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]); SFX.wrong();
   }
 });
 $("sQuit").addEventListener("click", () => {
@@ -866,7 +911,7 @@ function sFinish(){
       const won = total < c.time, winner = won ? state.player : c.from;
       showResult(Object.assign(base, {
         title: won ? "<em>You</em> won!" : `<em>${esc(c.from)}</em> wins!`,
-        quip: won ? pickQuip(QUIPS_WIN) : pickQuip(QUIPS_FAIL),
+        quip: won ? pickQuip(QUIPS_WIN) : pickQuip(QUIPS_FAIL), sound: won ? "win" : "fail",
         vs: `<div class="${won?"win":""}">${esc(state.player)}<b>${fmt(total)}</b></div><div class="${won?"":"win"}">${esc(c.from)}<b>${fmt(c.time)}</b></div>`,
         winner: null, showIWon: false,   // solo runs have no coupons
         shareLabel: "Send result to " + c.from,
@@ -966,7 +1011,7 @@ const myGrid = new Grid($("tGridWrap"), $("tGrid"), () => colorOf(state.player),
 const theirGrid = new Grid($("oGridBox"), $("oGrid"), () => colorOf(state.them), false);
 
 function onMyFill(i){
-  updateT(); buzz(8);
+  updateT(); buzz(8); SFX.scribble();
   netSend({ t: "fill", i });
   if (myGrid.filled >= myGrid.cells.length) { netSend({ t: "win" }); togetherWin(); }
 }
@@ -1075,14 +1120,14 @@ function nextTurn(role, msg, delay=1600){
 }
 function endCallerTurn(why){ nextTurn("finder", `${why} Now <b>you</b> find.`); }
 function finderTimeout(){
-  T.board.shuffle(); flash($("tMsg"), "Too slow! Shuffling…"); buzz(60);
+  T.board.shuffle(); SFX.whoosh(); flash($("tMsg"), "Too slow! Shuffling…"); buzz(60);
   netSend({ t: "timeout" });
   nextTurn("caller", "Time's up! Your turn to call.");
 }
 function callNumber(v){
   const it = T.board.get(v); if (!it) return;
   it.el.classList.add("called","picked"); setTimeout(()=>it.el.classList.remove("picked"), 1300);
-  T.called = v;
+  T.called = v; SFX.pop();
   netSend({ t: "call", v });
   setPhase("fill");
 }
@@ -1117,13 +1162,13 @@ $("tBoard").addEventListener("pointerdown", e => {
     callNumber(v);
   } else if (T.role === "finder" && T.phase === "search") {
     if (T.online) {
-      if (v !== T.called) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]); return; }
-      el.classList.add("found"); buzz(15); stopTimer();
+      if (v !== T.called) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]); SFX.wrong(); return; }
+      el.classList.add("found"); buzz(15); stopTimer(); SFX.ding();
       netSend({ t: "found", v });
       nextTurn("caller", `Found <b>${v}</b>! Your turn to call.`);
     } else {
       if (used) return;
-      el.classList.add("found"); buzz(15); stopTimer();
+      el.classList.add("found"); buzz(15); stopTimer(); SFX.ding();
       nextTurn("caller", `Found <b>${v}</b>! Say it out loud.`);
     }
   }
@@ -1239,13 +1284,13 @@ function onNet(m){
         clearTimeout(T.nextT); T.called = Number(m.v);
         { const it = T.board.get(T.called); if (it && it.el.classList.contains("found")) { T.board.items.forEach(x => x.el.classList.remove("called","found")); T.board.shuffle(); } }
         if (T.phase === "between") { T.turn++; setRole("finder", false); }
-        setPhase("search"); buzz(20);
+        setPhase("search"); buzz(20); SFX.pop();
       }
       break;
     case "stroke": theirGrid.addStroke(m.i, m.p || []); break;
     case "fill": theirGrid.markFilled(m.i); updateT(); break;
     case "found":
-      if (T.role === "caller" && (T.phase === "fill" || T.phase === "fillover")) { stopTimer(); nextTurn("finder", `${them} found it! Now <b>you</b> find.`); }
+      if (T.role === "caller" && (T.phase === "fill" || T.phase === "fillover")) { stopTimer(); SFX.ding(); nextTurn("finder", `${them} found it! Now <b>you</b> find.`); }
       break;
     case "timeout":
       if (T.role === "caller" && (T.phase === "fill" || T.phase === "fillover")) { stopTimer(); nextTurn("finder", `${them} ran out of time! Now <b>you</b> find.`); }
@@ -1282,7 +1327,7 @@ function togetherLost(){
   togetherEnd();
   const w = other(state.player);
   showResult({
-    eyebrow: `Together · ${LEVELS[state.lvl].name}`, title: `<em>${esc(w)}</em> wins!`,
+    eyebrow: `Together · ${LEVELS[state.lvl].name}`, title: `<em>${esc(w)}</em> wins!`, sound: "wenk",
     big: `${myGrid.filled}/${myGrid.cells.length}`,
     vs: T.online ? `<div>${esc(state.player)}<b>${myGrid.filled}</b></div><div class="win">${esc(w)}<b>${theirGrid.filled}</b></div>` : "",
     chips: `<span class="chip">${plural(T.turn,"turn")}</span>`,
@@ -1326,6 +1371,7 @@ function showResult(o){
   $("harderBtn").style.display = o.harder ? "" : "none";
   show("result");
   if (!o.calm) confetti();
+  if (o.sound === "wenk") SFX.wenk(); else if (o.calm || o.sound === "fail") SFX.fail(); else SFX.win();
 }
 $("shareResBtn").addEventListener("click", () => state.result && state.result.share && shareText(state.result.share()));
 $("couponBtn").addEventListener("click", () => openCoupon(state.result.winner));
@@ -1414,7 +1460,7 @@ function updateBox(){
 }
 function pickCard(pos){
   if (!B.canPick || !B.order || B.picked.includes(pos) || B.picked.length >= maxPicks()) return;
-  B.picked.push(pos); buzz([20,40,20]);
+  B.picked.push(pos); buzz([20,40,20]); SFX.flip();
   if (isLive()) netSend({ t: "boxpick", pos });
   updateBox();
 }
@@ -1438,7 +1484,7 @@ function onBoxMsg(m){
     styleBox(); buildBox(); $("boxOverlay").classList.add("show");
   } else if (m.t === "boxpick" && B.order) {
     if (!B.picked.includes(m.pos)) B.picked.push(m.pos);
-    updateBox(); buzz(20);
+    updateBox(); buzz(20); SFX.flip();
   }
 }
 
@@ -1512,6 +1558,7 @@ function confetti(){
     host.appendChild(c); setTimeout(() => c.remove(), 6000);
   }
 }
+document.querySelectorAll(".soundBtn").forEach(b => { b.textContent = soundBtnLabel(); b.addEventListener("click", toggleSound); });
 renderStart();
 </script>
 </body>
