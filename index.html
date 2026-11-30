@@ -156,6 +156,7 @@
   #together .ring{display:none}
 
   /* Result */
+  .quip{font-family:var(--serif);font-style:italic;font-size:1.4rem;line-height:1.2;color:var(--ember);margin:.25em 0 .3em}
   .bigtime{font-family:var(--serif);font-size:4rem;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums;margin:.05em 0 .1em;line-height:1.05}
   .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px}
   .chip{background:var(--soft);border-radius:999px;padding:6px 14px;font-size:.88rem}
@@ -329,8 +330,8 @@
         <h4><em>Solo</em> speed run</h4>
         <ol>
           <li>Find every number in the shuffled order shown, as fast as you can.</li>
-          <li>10 seconds per number or the board shuffles. Wrong tap = +1s.</li>
-          <li>Send your time. If your partner beats it on the same board, they win the blind box.</li>
+          <li>10 seconds per number or the board shuffles. <b>3 shuffles and it's over!</b> Wrong tap = +1s.</li>
+          <li>Send your time. Your partner can try the same board and see who's faster. (Coupons are only for Play together.)</li>
         </ol>
       </details>
     </div>
@@ -346,7 +347,7 @@
       </div>
       <div class="stats">
         <div class="big" id="sTimer">0:00.0</div>
-        <small><span id="sMisses">0</span> miss · <span id="sShuffles">0</span> shuffle</small>
+        <small><span id="sMisses">0</span> miss · <span id="sShuffles">0</span>/<span id="sMax">3</span> strikes</small>
       </div>
       <button class="hudbtn" id="sQuit" title="Quit">✕</button>
     </header>
@@ -388,6 +389,7 @@
       <div class="cardDoodles" id="resultCardDoodles"></div>
       <p class="eyebrow" id="resLevel"></p>
       <h1 style="margin-bottom:0" id="resTitle"></h1>
+      <p class="quip" id="resQuip"></p>
       <div class="bigtime" id="resBig"></div>
       <div class="vs" id="resVs"></div>
       <div class="chips" id="resChips"></div>
@@ -486,7 +488,8 @@ const CONFIG = {
   colors: { purple: "#8E82AA", orange: "#BA4C2B" },   // Heirloom Lavender & Ember Clay
 
   gridSquares: { 25: 20, 50: 30, 100: 40 },   // squares to fill in "Play together": Easy, Medium, Hard
-  turnSeconds: 10,            // seconds per number
+  turnSeconds: 10,
+  soloStrikes: 3,             // solo speed run: this many shuffles and it's over            // seconds per number
 
   // Blind box: the winner picks this many mystery coupons.
   picks: 2,
@@ -709,7 +712,7 @@ const S = { board: new Board($("sBoard")), order: [], idx: 0, misses: 0, shuffle
 function sUpdate(){
   const N = state.lvl;
   $("sTarget").textContent = S.order[Math.min(S.idx, N-1)];
-  $("sMisses").textContent = S.misses; $("sShuffles").textContent = S.shuffles;
+  $("sMisses").textContent = S.misses; $("sShuffles").textContent = S.shuffles; $("sMax").textContent = CONFIG.soloStrikes;
   $("sBar").style.width = (S.idx/N*100)+"%";
 }
 const sElapsed = () => (performance.now()-S.start)/1000 + S.misses*MISS_PENALTY;
@@ -718,7 +721,12 @@ function sTick(){
   const now = performance.now();
   $("sTimer").textContent = fmt(sElapsed());
   let left = CONFIG.turnSeconds - (now - S.numStart)/1000;
-  if (left <= 0){ S.board.shuffle(); S.shuffles++; sUpdate(); flash($("sMsg"),"Too slow! Shuffling…"); buzz(60); S.numStart = now; left = CONFIG.turnSeconds; }
+  if (left <= 0){
+    S.shuffles++; sUpdate(); buzz(60);
+    if (S.shuffles >= CONFIG.soloStrikes) { sFail(); return; }
+    S.board.shuffle(); flash($("sMsg"), `Too slow! Shuffling… (${S.shuffles}/${CONFIG.soloStrikes})`);
+    S.numStart = now; left = CONFIG.turnSeconds;
+  }
   setRing("sRing", left);
   S.raf = requestAnimationFrame(sTick);
 }
@@ -749,7 +757,51 @@ $("sBoard").addEventListener("pointerdown", e => {
     S.misses++; sUpdate(); el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); buzz([30,30,30]);
   }
 });
-$("sQuit").addEventListener("click", () => { S.running=false; cancelAnimationFrame(S.raf); clearInterval(S.iv); goHome(); });
+$("sQuit").addEventListener("click", () => {
+  const started = S.running && S.idx > 0;
+  S.running=false; cancelAnimationFrame(S.raf); clearInterval(S.iv);
+  if (started) sFail(true); else goHome();
+});
+
+/* silly messages */
+const QUIPS_WIN = [
+  "How's your stress level right now?",
+  "Please unclench your jaw.",
+  "Your eyes deserve a vacation.",
+  "Blink twice if you're okay.",
+  "Go drink some water, champ.",
+  "Your brain is doing cartwheels.",
+  "Numbers fear you now.",
+];
+const QUIPS_FAIL = [
+  "Take it easy! It's a game, not a final exam.",
+  "Breathe in… breathe out. The numbers aren't going anywhere.",
+  "The numbers were just being shy today.",
+  "Even the numbers were hiding from you.",
+  "Rest your eyes. Try again with snacks.",
+  "Maybe let {p} try. Misery loves company.",
+  "Dare {p} to do worse. It's only fair.",
+];
+const pickQuip = list => list[Math.floor(Math.random()*list.length)].replace("{p}", state.them || "your partner");
+
+function sFail(quit){
+  S.running=false; cancelAnimationFrame(S.raf);
+  const N = state.lvl;
+  setTimeout(() => showResult({
+    eyebrow: `Speed run · ${LEVELS[state.lvl].name}`,
+    title: "<em>Don't</em> be pressured!", calm: true,
+    quip: pickQuip(QUIPS_FAIL),
+    big: `${S.idx}/${N}`, vs: "",
+    chips: `<span class="chip">${quit ? "Stopped early" : CONFIG.soloStrikes + " strikes"}</span><span class="chip">${plural(S.misses,"miss")}</span>`,
+    note: `You found ${S.idx} of ${N} numbers.`,
+    winner: null, showIWon: false,
+    shareLabel: "Challenge " + other(state.player),
+    share: () => `Game: Find the Number!
+${state.player} found ${S.idx} of ${N} numbers on ${LEVELS[state.lvl].name} before giving up 🙈
+Your turn, try not to stress: ${link()}`,
+    again: startSpeed, harder: false,
+  }), quit ? 0 : 500);
+}
 
 function sFinish(){
   S.running=false; cancelAnimationFrame(S.raf);
@@ -765,16 +817,17 @@ function sFinish(){
       const won = total < c.time, winner = won ? state.player : c.from;
       showResult(Object.assign(base, {
         title: won ? "<em>You</em> won!" : `<em>${esc(c.from)}</em> wins!`,
+        quip: won ? pickQuip(QUIPS_WIN) : pickQuip(QUIPS_FAIL),
         vs: `<div class="${won?"win":""}">${esc(state.player)}<b>${fmt(total)}</b></div><div class="${won?"":"win"}">${esc(c.from)}<b>${fmt(c.time)}</b></div>`,
-        winner, showIWon: false,
+        winner: null, showIWon: false,   // solo runs have no coupons
         shareLabel: "Send result to " + c.from,
         share: () => `Game: Find the Number!\n${state.player}: ${fmt(total)} vs ${c.from}: ${fmt(c.time)}. ${winner} wins!\nRematch: ${link()}`,
       }));
     } else {
       showResult(Object.assign(base, {
-        title: "<em>Well</em> done!", vs: "", winner: null, showIWon: false,
+        title: "<em>Congratulations!</em>", quip: pickQuip(QUIPS_WIN), vs: "", winner: null, showIWon: false,
         shareLabel: "Challenge " + other(state.player),
-        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nBeat my time and win the blind box: ${link()}&beat=${total.toFixed(1)}`,
+        share: () => `Game: Find the Number!\n${state.player} finished the ${LEVELS[state.lvl].name} speed run in ${fmt(total)}.\nCan you beat my time? ${link()}&beat=${total.toFixed(1)}`,
       }));
     }
   }, 450);
@@ -1210,6 +1263,7 @@ function showResult(o){
   state.result = o; state.gameNo = (state.gameNo || 0) + 1;
   $("resLevel").textContent = o.eyebrow;
   $("resTitle").innerHTML = o.title;
+  $("resQuip").textContent = o.quip || ""; $("resQuip").style.display = o.quip ? "" : "none";
   $("resBig").textContent = o.big;
   $("resVs").innerHTML = o.vs || ""; $("resVs").style.display = o.vs ? "" : "none";
   $("resChips").innerHTML = o.chips || "";
@@ -1221,7 +1275,7 @@ function showResult(o){
   $("iWonBtn").style.display = o.showIWon ? "" : "none";
   $("harderBtn").style.display = o.harder ? "" : "none";
   show("result");
-  confetti();
+  if (!o.calm) confetti();
 }
 $("shareResBtn").addEventListener("click", () => state.result && state.result.share && shareText(state.result.share()));
 $("couponBtn").addEventListener("click", () => openCoupon(state.result.winner));
