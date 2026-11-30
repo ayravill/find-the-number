@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Game: Find the Number!</title>
+<title>Find the Number!</title>
+<meta name="description" content="A prize is waiting for the winner :>">
+<meta name="theme-color" content="#8E82AA">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Find the Number!">
+<meta property="og:description" content="A prize is waiting for the winner :>">
+<meta property="og:image" content="https://ayravill.github.io/find-the-number/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Find the Number!">
+<meta name="twitter:description" content="A prize is waiting for the winner :>">
+<meta name="twitter:image" content="https://ayravill.github.io/find-the-number/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -182,6 +194,26 @@
   .confetti{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:2;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
   @media (prefers-reduced-motion: reduce){ .dd,.confetti{animation:none} .confetti{display:none} }
+
+  /* Share preview */
+  .sharebox{background:var(--paper);border-radius:24px;padding:20px 18px 16px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .sharebox h3{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:0 0 2px;text-align:center}
+  .sharebox h3 em{color:var(--ember)}
+  .sharebox .sub{font-size:.85rem;color:var(--muted);text-align:center;margin:0 0 14px}
+  .bubble{background:#ECE7F3;border-radius:18px 18px 6px 18px;padding:12px 14px;font-size:.92rem;line-height:1.45;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+  .bubble a{color:#5A4E85;text-decoration:underline;word-break:break-all}
+  .lcard{margin-top:10px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+  .lcard .img{height:110px;background:var(--bgGrad);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .lcard .img b{font-family:var(--serif);font-weight:400;font-size:1.7rem;color:var(--ink);background:var(--paper);padding:6px 16px;border-radius:14px;position:relative;z-index:1}
+  .lcard .img b em{color:var(--ember)}
+  .lcard .img .dd{opacity:.85}
+  .lcard .meta{padding:8px 12px 10px}
+  .lcard .meta small{display:block;font-size:.72rem;color:var(--muted);text-transform:lowercase}
+  .lcard .meta strong{display:block;font-size:.9rem;margin-top:1px}
+  .lcard .meta span{font-size:.8rem;color:var(--muted)}
+  .sharebox .row{margin:14px 0 0}
+  .sharebox .btn{flex:1}
+  .sharebox .btn.go{background:var(--ember);color:var(--paper)}
 
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:.92rem;opacity:0;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -376,6 +408,20 @@
     </div>
   </div>
 
+  <!-- SHARE PREVIEW -->
+  <div class="overlay" id="shareOverlay">
+    <div class="sharebox">
+      <h3><em>Preview</em> message</h3>
+      <p class="sub" id="shareTo"></p>
+      <div class="bubble" id="shareBubble"></div>
+      <div class="row">
+        <button class="btn ghost" id="shareCancel">Cancel</button>
+        <button class="btn ghost" id="shareCopy">Copy</button>
+        <button class="btn go" id="shareSend">Share</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 </div>
 
@@ -452,18 +498,39 @@ function link(){ return location.origin + location.pathname + "?room=" + encodeU
   + (state.player ? "&from=" + encodeURIComponent(state.player) + "&c=" + state.myColor : ""); }
 function syncUrl(){ try { history.replaceState(null,"","?room="+encodeURIComponent(state.room)+"&lvl="+state.lvl); } catch(e){} }
 
-async function shareText(text){
-  if (navigator.share) {
-    try { await navigator.share({ text }); return; }
-    catch(e){ if (e && e.name === "AbortError") return; }
+// Every "send" first shows a preview of the exact message
+let pendingShare = "";
+function shareText(text){
+  pendingShare = text;
+  const to = other(state.player);
+  $("shareTo").textContent = to ? "This is what " + to + " will get" : "This is what will be sent";
+  const urlRe = /(https?:\/\/[^\s]+)/g;
+  const hasLink = urlRe.test(text);
+  let html = esc(text).replace(/(https?:\/\/[^\s]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  if (hasLink) {
+    html += `<div class="lcard"><div class="img">` +
+      `<div class="dd paper" style="left:12%;top:50%;width:34px;height:52px;margin:-26px 0 0 -17px;--rot:-10deg"><svg viewBox="-2 -2 64 94"><use href="#s-lily"/></svg></div>` +
+      `<div class="dd ember" style="left:88%;top:50%;width:34px;height:52px;margin:-26px 0 0 -17px;--rot:10deg"><svg viewBox="-2 -2 64 94"><use href="#s-stars"/></svg></div>` +
+      `<b><em>Find</em> the Number!</b></div>` +
+      `<div class="meta"><small>${esc(location.host || "ayravill.github.io")}</small><strong>Find the Number!</strong><span>A prize is waiting for the winner :&gt;</span></div></div>`;
   }
-  try { await navigator.clipboard.writeText(text); toast("Copied! Paste it to " + other(state.player)); }
-  catch(e){
-    const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); toast("Copied!"); } catch(_){ prompt("Copy this:", text); }
-    ta.remove();
-  }
+  $("shareBubble").innerHTML = html;
+  $("shareSend").style.display = navigator.share ? "" : "none";
+  $("shareOverlay").classList.add("show");
 }
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); toast("Copied! Paste it to " + (other(state.player) || "your partner")); return; } catch(e){}
+  const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); toast("Copied!"); } catch(_){ prompt("Copy this:", text); }
+  ta.remove();
+}
+$("shareCopy").addEventListener("click", () => { copyText(pendingShare); $("shareOverlay").classList.remove("show"); });
+$("shareSend").addEventListener("click", async () => {
+  try { await navigator.share({ text: pendingShare }); $("shareOverlay").classList.remove("show"); }
+  catch(e){ if (!e || e.name !== "AbortError") copyText(pendingShare); }
+});
+$("shareCancel").addEventListener("click", () => $("shareOverlay").classList.remove("show"));
+$("shareOverlay").addEventListener("click", e => { if (e.target.id === "shareOverlay") $("shareOverlay").classList.remove("show"); });
 
 /* ---------- ring timer ---------- */
 const RING_LEN = 2*Math.PI*19;
