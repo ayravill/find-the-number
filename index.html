@@ -472,11 +472,12 @@ function buzz(p){ if (navigator.vibrate) navigator.vibrate(p); }
 function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 
 /* ---------- players ---------- */
+try { localStorage.removeItem("ftn:me"); localStorage.removeItem("ftn:them"); localStorage.removeItem("ftn:player"); } catch(e){}
 const otherColor = c => c === "purple" ? "orange" : "purple";
 const state = {
   room: params.get("room") || today(),
   lvl: LEVELS[params.get("lvl")] ? Number(params.get("lvl")) : 25,
-  player: store("ftn:me") || "", them: store("ftn:them") || "",
+  player: "", them: "",   // names start empty each visit (not saved)
   myColor: store("ftn:color") === "orange" ? "orange" : "purple",
   challenge: null, result: null,
 };
@@ -486,7 +487,7 @@ const colorOf = n => CONFIG.colors[n === state.player ? state.myColor : otherCol
   // A link from your partner fills in their name and gives you the other colour
   const from = (params.get("from") || "").slice(0,16), c = params.get("c"), beat = Number(params.get("beat"));
   if (!from || from === state.player) return;
-  state.them = from; store("ftn:them", from);
+  state.them = from;
   if (c === "purple" || c === "orange") { state.myColor = otherColor(c); store("ftn:color", state.myColor); }
   if (beat > 0) state.challenge = { from, time: beat, room: state.room, lvl: state.lvl };
 })();
@@ -615,8 +616,8 @@ function renderStart(){
   const b = Number(store("ftn:"+state.room+":"+state.lvl));
   $("bestLine").textContent = b ? "Your best speed run on this board: " + fmt(b) : "";
 }
-$("meName").addEventListener("input", e => { state.player = e.target.value.trim(); store("ftn:me", state.player); e.target.classList.remove("need"); renderStart(); });
-$("themName").addEventListener("input", e => { state.them = e.target.value.trim(); store("ftn:them", state.them); e.target.classList.remove("need"); renderStart(); });
+$("meName").addEventListener("input", e => { state.player = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
+$("themName").addEventListener("input", e => { state.them = e.target.value.trim(); e.target.classList.remove("need"); renderStart(); });
 $("colorPick").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   state.myColor = b.dataset.k; store("ftn:color", state.myColor); renderStart();
